@@ -1,0 +1,859 @@
+MASTER PROMPT — Professional Offline Multilingual Typing Tutor for Windows
+
+Act as a senior software architect, UI/UX designer, Electron developer, database engineer, 3D animation developer, QA engineer, and DevOps engineer.
+
+Your task is to design and build a complete, professional-quality Windows Offline Multilingual Typing Tutor Application. Do not create only a demo, landing page, or visual prototype. Build a functional desktop application with real typing functionality, lessons, games, progress tracking, local database storage, and a GitHub Actions workflow that builds downloadable Windows installers.
+
+Work systematically. First create the project architecture, then implement the application module by module, test it, and finally prepare the GitHub repository and automated Windows build workflow.
+
+---
+
+1. PROJECT IDENTITY
+
+Application name: Typing Master Pro — Multilingual Offline Tutor
+
+Platform: Windows 10 and Windows 11 (64-bit).
+
+Application type: Native-feeling desktop application using Electron.
+
+Primary technologies:
+
+- TypeScript
+- React
+- Vite
+- Electron
+- SQLite
+- Tailwind CSS
+- Three.js for interactive 3D hand visualization
+- Blender-compatible GLB/glTF 3D assets
+- Lucide icons
+
+The application must work completely offline after installation.
+
+Do not require:
+
+- Internet connection
+- Online account
+- Cloud database
+- Gemini API key
+- External authentication
+- Online lesson downloads
+- Online license verification
+
+All essential features, fonts, lessons, sounds, images, and 3D assets must be bundled with the application.
+
+2. LANGUAGES AND KEYBOARD LAYOUTS
+
+Support the following languages:
+
+1. English
+2. বাংলা (Bangla)
+3. العربية (Arabic)
+4. اردو (Urdu)
+
+Keyboard input methods:
+
+English
+
+- QWERTY keyboard layout
+- Touch typing
+- Home Row practice
+- Uppercase and lowercase
+- Numbers and symbols
+
+Bangla
+
+- Phonetic Bangla typing
+- Bijoy-style Bangla typing
+- Bangla character practice
+- Bangla punctuation and special characters
+- Support for compound letters (যুক্তাক্ষর)
+- Support for কার, ফলা, রেফ and other common combinations
+
+Important: Keep the phonetic and Bijoy input engines separate. Make their mappings configurable. Do not invent or falsely label an unofficial keyboard mapping as the official Bijoy layout. Use documented mappings and allow users to customize mappings.
+
+Arabic
+
+- Arabic keyboard layout
+- Right-to-left text support
+- Arabic character and word practice
+- Arabic punctuation
+
+Urdu
+
+- Urdu keyboard layout
+- Right-to-left text support
+- Urdu character and word practice
+- Urdu punctuation
+
+Allow users to switch languages and keyboard layouts from the main interface.
+
+3. PROFESSIONAL USER INTERFACE
+
+Create a modern, premium, polished desktop interface.
+
+Design requirements:
+
+- Professional dashboard
+- Sidebar navigation
+- Clean typography
+- Smooth transitions
+- Rounded cards
+- Proper spacing
+- Consistent iconography
+- Light and dark themes
+- Responsive desktop layout
+- Attractive empty states
+- Loading states
+- Success and error messages
+- Keyboard shortcuts
+
+The interface should look like a commercial typing education product, not a basic school project.
+
+Main navigation:
+
+1. Dashboard
+2. Typing Lessons
+3. Practice
+4. Typing Test
+5. Typing Games
+6. Virtual Keyboard
+7. 3D Finger Guide
+8. My Progress
+9. Certificates
+10. User Profiles
+11. Settings
+12. About
+
+4. DASHBOARD
+
+Build a fully functional dashboard displaying:
+
+- Welcome message
+- Selected language
+- Selected keyboard layout
+- Total practice time
+- Total words typed
+- Current typing speed (WPM)
+- Accuracy percentage
+- Completed lessons
+- Current learning level
+- Daily practice activity
+- Weekly progress chart
+- Recent test results
+- Continue Learning button
+- Quick Practice button
+
+All dashboard information must come from the local SQLite database.
+
+Do not use fake hardcoded statistics when real user data is available.
+
+5. TYPING LESSON SYSTEM
+
+Create a structured lesson system for all four languages.
+
+Each language must have beginner, intermediate, and advanced levels.
+
+English lessons:
+
+- Home Row
+- Top Row
+- Bottom Row
+- All letters
+- Capital letters
+- Numbers
+- Symbols
+- Words
+- Sentences
+- Paragraphs
+
+Bangla lessons:
+
+- Basic characters
+- Vowels and consonants
+- কার and ফলা
+- Common যুক্তাক্ষর
+- Words
+- Sentences
+- Paragraphs
+- Phonetic typing exercises
+- Bijoy typing exercises
+
+Arabic lessons:
+
+- Basic letters
+- Letter positions
+- Connected letters
+- Words
+- Sentences
+- Paragraphs
+
+Urdu lessons:
+
+- Basic letters
+- Character variations
+- Words
+- Sentences
+- Paragraphs
+
+Every lesson should have:
+
+- Lesson title
+- Lesson instructions
+- Target text
+- Typing area
+- Live accuracy
+- Live speed
+- Error highlighting
+- Progress indicator
+- Restart button
+- Pause and resume
+- Next lesson button
+
+Save lesson progress automatically.
+
+6. ADVANCED TYPING ENGINE
+
+Develop a real typing engine.
+
+Required features:
+
+- Real-time keystroke detection
+- Character-by-character comparison
+- Correct character highlighting
+- Incorrect character highlighting
+- Current character indicator
+- Backspace handling
+- Live WPM calculation
+- Live accuracy calculation
+- Error count
+- Correct character count
+- Time tracking
+- Pause and resume
+- Automatic result calculation
+
+Use standard WPM calculation:
+
+WPM = (Total correctly typed characters / 5) / Time in minutes.
+
+Accuracy = (Correct characters / Total attempted characters) × 100.
+
+Handle Unicode text correctly. Do not break Bangla, Arabic, Urdu, or compound characters by incorrectly splitting Unicode grapheme clusters.
+
+For right-to-left languages, render the typing area correctly while preserving accurate character comparison.
+
+7. VIRTUAL KEYBOARD
+
+Build an interactive virtual keyboard.
+
+Requirements:
+
+- English QWERTY keyboard
+- Bangla phonetic keyboard
+- Bangla Bijoy-style keyboard
+- Arabic keyboard
+- Urdu keyboard
+
+Features:
+
+- Realistic keyboard layout
+- Highlight the next required key
+- Highlight the pressed key
+- Display key labels
+- Show Shift, Ctrl, Alt and other modifier keys
+- Show active keyboard layout
+- Animate key presses
+- Allow clicking keys with a mouse
+- Support physical keyboard input
+
+The virtual keyboard must match the selected language and layout.
+
+8. PROFESSIONAL 3D HAND ANIMATION SYSTEM
+
+This is one of the most important features.
+
+Create a realistic, anatomically correct 3D human hand visualization for touch typing education.
+
+Do not use a flat hand icon, random hand illustration, or an unrelated cartoon image.
+
+Required features:
+
+- Realistic human hand model
+- Five clearly visible fingers
+- Correct finger proportions
+- Independent finger movement
+- Separate left and right hands
+- Natural wrist and finger joints
+- Realistic resting position
+- Home Row hand positioning
+- Finger-to-key mapping
+- Individual keypress animation
+- Smooth movement between keys
+- Return-to-home-position animation
+
+Show both hands in a clear educational view.
+
+Each finger must have a different visual identification.
+
+Use standard touch-typing finger zones for the English QWERTY layout. Allow the finger mappings to be configured for other layouts.
+
+When a user needs to press a key:
+
+1. Identify the required key.
+2. Identify the assigned finger.
+3. Highlight that finger.
+4. Animate the correct finger moving toward the key.
+5. Show the key being pressed.
+6. Return the finger to its resting position.
+
+The animation must be synchronized with the typing lesson.
+
+Technical requirements:
+
+- Use Three.js for rendering.
+- Use GLB or glTF models.
+- Support skeletal rigging and finger joints.
+- Use animation clips or procedural joint animation.
+- Optimize models for desktop performance.
+- Provide a fallback 2D hand guide if the 3D model is unavailable.
+
+Do not pretend that an unrigged image is a working 3D hand animation.
+
+If a suitable 3D model is not available, create the animation system and provide a clear asset replacement structure. Do not silently substitute a random model.
+
+9. TYPING GAMES
+
+Create several functional typing games:
+
+1. Word Challenge
+2. Falling Words
+3. Speed Challenge
+4. Accuracy Challenge
+5. Sentence Challenge
+6. Timed Typing Challenge
+
+Every game must support the selected language where appropriate.
+
+Include:
+
+- Difficulty levels
+- Score calculation
+- Timer
+- Accuracy
+- Speed
+- Game-over screen
+- Replay button
+- Best score tracking
+
+Games must work offline.
+
+10. TYPING SPEED TEST
+
+Provide tests for:
+
+- 1 minute
+- 2 minutes
+- 3 minutes
+- 5 minutes
+- 10 minutes
+- Custom duration
+
+Test results must show:
+
+- Gross WPM
+- Net WPM
+- Accuracy
+- Correct characters
+- Incorrect characters
+- Total words
+- Total time
+- Performance summary
+
+Save every completed test to SQLite.
+
+11. USER PROFILE SYSTEM
+
+Allow multiple users on the same computer.
+
+Each user should have:
+
+- Username
+- Optional profile picture
+- Preferred language
+- Preferred keyboard layout
+- Current learning level
+- Total practice time
+- Typing history
+- Completed lessons
+- Personal best records
+
+Store profile data locally.
+
+No online account should be required.
+
+12. PROGRESS REPORTS
+
+Build a detailed progress reporting system.
+
+Show:
+
+- Daily progress
+- Weekly progress
+- Monthly progress
+- Typing speed history
+- Accuracy history
+- Language-wise progress
+- Lesson completion
+- Game scores
+- Personal bests
+
+Use clear charts and visual summaries.
+
+Allow users to export their progress reports as PDF and CSV.
+
+13. CERTIFICATES
+
+Create a certificate generator.
+
+Users should be able to receive certificates after completing defined learning milestones.
+
+Include:
+
+- Student name
+- Language
+- Course level
+- Typing speed
+- Accuracy
+- Completion date
+- Certificate ID
+
+Allow local PDF export.
+
+Do not claim certificates are officially accredited.
+
+14. LOCAL DATABASE
+
+Use SQLite for permanent local storage.
+
+Create a well-structured database with tables for:
+
+- users
+- user_settings
+- languages
+- keyboard_layouts
+- lessons
+- lesson_progress
+- typing_tests
+- typing_errors
+- game_scores
+- practice_sessions
+- achievements
+- certificates
+
+Requirements:
+
+- Database migrations
+- Data validation
+- Safe database access
+- Automatic saving
+- Backup and restore
+- No data loss when application restarts
+
+Use a reliable Electron-compatible SQLite implementation.
+
+Keep database access in the Electron main process or a secure database layer. Do not expose unrestricted database access to the renderer.
+
+15. SETTINGS
+
+Include:
+
+- Theme selection
+- Language selection
+- Keyboard layout selection
+- Sound on/off
+- Animation on/off
+- Typing test preferences
+- Font size
+- Practice difficulty
+- Database backup
+- Restore backup
+- Reset user progress
+- About application
+
+Use locally bundled fonts that support Bangla, Arabic and Urdu.
+
+16. ELECTRON DESKTOP SECURITY
+
+Build a proper Electron desktop application.
+
+Requirements:
+
+- Context isolation enabled
+- Node integration disabled in renderer
+- Secure preload bridge
+- Restricted IPC communication
+- Input validation
+- No unnecessary permissions
+- No remote code execution
+- No unnecessary external network requests
+
+Use a clean separation between:
+
+- Electron main process
+- Preload scripts
+- React renderer
+- Database layer
+- Typing engine
+- Lesson engine
+- Animation engine
+
+The application must launch as a normal Windows desktop application.
+
+17. OFFLINE REQUIREMENTS
+
+The application must work without internet after installation.
+
+Bundle:
+
+- Frontend assets
+- Fonts
+- Icons
+- Sounds
+- Lesson content
+- Keyboard layouts
+- 3D models
+- Animation assets
+
+Do not make runtime requests to Gemini, Google APIs, or external CDNs.
+
+Do not make any essential application feature dependent on a cloud service.
+
+18. GITHUB REPOSITORY SETUP
+
+Create a complete GitHub-ready project.
+
+Prepare:
+
+- package.json
+- TypeScript configuration
+- Vite configuration
+- Electron configuration
+- SQLite database setup
+- README.md
+- .gitignore
+- LICENSE placeholder or appropriate license documentation
+- GitHub Actions workflow
+
+Use a clear folder structure.
+
+Suggested structure:
+
+typing-master-pro/
+src/
+main/
+preload/
+renderer/
+components/
+pages/
+layouts/
+features/
+hooks/
+styles/
+database/
+typing-engine/
+lesson-engine/
+keyboard-layouts/
+animations/
+assets/
+shared/
+public/
+resources/
+fonts/
+sounds/
+models/
+scripts/
+tests/
+.github/
+workflows/
+build-windows.yml
+package.json
+README.md
+tsconfig.json
+vite.config.ts
+electron-builder.yml
+.gitignore
+
+You may improve this structure when necessary, but keep it maintainable.
+
+19. GITHUB ACTIONS — AUTOMATIC WINDOWS APP BUILD
+
+This requirement is mandatory.
+
+Create the following file:
+
+.github/workflows/build-windows.yml
+
+The workflow must build the Windows desktop application automatically.
+
+Requirements:
+
+1. Use GitHub Actions.
+2. Use a Windows runner, preferably windows-latest.
+3. Trigger manually using workflow_dispatch.
+4. Also support building when a version tag such as v1.0.0 is pushed.
+5. Checkout the repository.
+6. Install the correct Node.js LTS version.
+7. Install dependencies using the lockfile.
+8. Run TypeScript checks.
+9. Run application tests.
+10. Build the React frontend.
+11. Package the Electron application.
+12. Generate a Windows 64-bit installer.
+13. Generate a portable Windows build if supported.
+14. Upload the generated files as GitHub Actions artifacts.
+
+Use electron-builder or another reliable Electron packaging tool.
+
+Installer output should include a clearly named file similar to:
+
+Typing-Master-Pro-Setup-1.0.0.exe
+
+Portable output should be clearly named, for example:
+
+Typing-Master-Pro-Portable-1.0.0.exe
+
+Do not hardcode a version number if the project version can be read from package.json.
+
+Use actions/upload-artifact to upload the generated installer and portable executable.
+
+Use a clear artifact name, such as:
+
+Typing-Master-Pro-Windows
+
+Set a reasonable artifact retention period.
+
+20. GITHUB RELEASE AUTOMATION
+
+In addition to uploading workflow artifacts, prepare an optional GitHub Release workflow.
+
+When a version tag is pushed:
+
+- Build the Windows application.
+- Create a GitHub Release.
+- Attach the Windows installer.
+- Attach the portable executable if available.
+- Include release notes.
+- Include the application version.
+
+Use the GitHub-provided GITHUB_TOKEN with minimum required permissions.
+
+Never hardcode a personal access token, password, or private secret in source code.
+
+Clearly explain if any repository setting or permission must be enabled.
+
+21. GITHUB ACTIONS USER GUIDE
+
+Write detailed instructions in README.md explaining how a user can download the Windows application.
+
+The instructions must explain:
+
+1. Open the GitHub repository.
+2. Click the Actions tab.
+3. Select the Build Windows Application workflow.
+4. Click Run workflow.
+5. Select the appropriate branch.
+6. Click Run workflow again.
+7. Wait for the build to finish successfully.
+8. Open the completed workflow run.
+9. Scroll to the Artifacts section.
+10. Download Typing-Master-Pro-Windows.
+11. Extract the downloaded artifact ZIP.
+12. Run the generated Windows installer.
+
+Also explain how to download the application from the Releases section when a version release has been created.
+
+Make the README instructions beginner-friendly.
+
+22. TESTING AND QUALITY CONTROL
+
+Do not stop after generating the interface.
+
+Test:
+
+- Application startup
+- Application shutdown
+- Database creation
+- Database persistence
+- User profile creation
+- Lesson progress saving
+- English typing
+- Bangla phonetic typing
+- Bangla Bijoy-style typing
+- Arabic typing
+- Urdu typing
+- Right-to-left text rendering
+- Unicode character handling
+- WPM calculations
+- Accuracy calculations
+- Virtual keyboard
+- Finger mapping
+- Game scoring
+- PDF export
+- CSV export
+- Windows packaging
+
+Fix errors before declaring the project complete.
+
+Do not use fake success messages.
+
+Do not leave essential buttons nonfunctional.
+
+23. DEVELOPMENT RULES
+
+Follow these rules throughout development:
+
+- Write real, maintainable code.
+- Use TypeScript types properly.
+- Avoid unnecessary dependencies.
+- Use reusable React components.
+- Keep application logic separate from UI.
+- Use proper error handling.
+- Avoid fake data in production functionality.
+- Do not leave TODO placeholders for essential features.
+- Do not create buttons that do nothing.
+- Do not claim an asset exists unless it has actually been created.
+- Do not claim a Windows installer was built unless the build succeeded.
+- Document any feature that still requires an external 3D asset.
+- Do not require a Gemini API key for the finished application.
+
+24. REQUIRED DEVELOPMENT PHASES
+
+Build the project in these phases.
+
+Phase 1 — Architecture
+
+- Create the full folder structure.
+- Set up React, Vite, TypeScript and Electron.
+- Configure the desktop development environment.
+- Create the initial README.
+
+Phase 2 — Main Application
+
+- Build the dashboard.
+- Build navigation.
+- Build themes.
+- Build settings.
+- Build profile management.
+
+Phase 3 — Typing Engine
+
+- Implement real typing input.
+- Implement WPM and accuracy calculations.
+- Implement Unicode-aware comparison.
+- Implement typing tests.
+
+Phase 4 — Languages
+
+- Implement English.
+- Implement Bangla phonetic.
+- Implement configurable Bijoy-style mapping.
+- Implement Arabic.
+- Implement Urdu.
+- Test right-to-left rendering.
+
+Phase 5 — Lessons and Games
+
+- Create lesson content.
+- Build practice modes.
+- Build typing games.
+- Add score tracking.
+
+Phase 6 — Virtual Keyboard and 3D Hands
+
+- Build virtual keyboard layouts.
+- Implement finger-to-key mapping.
+- Integrate 3D hand models.
+- Synchronize finger animations with lessons.
+- Add a fallback guide.
+
+Phase 7 — Database and Reports
+
+- Implement SQLite.
+- Save user progress.
+- Build charts.
+- Add PDF and CSV export.
+- Build certificates.
+
+Phase 8 — Windows Packaging
+
+- Configure electron-builder.
+- Generate Windows installer.
+- Test the packaged application.
+
+Phase 9 — GitHub Automation
+
+- Create .github/workflows/build-windows.yml.
+- Implement manual workflow_dispatch.
+- Implement tag-based builds.
+- Upload installer artifacts.
+- Configure optional GitHub Releases.
+- Document download instructions.
+
+Phase 10 — Final Quality Check
+
+- Run all available tests.
+- Fix build errors.
+- Check offline functionality.
+- Check database persistence.
+- Verify GitHub Actions configuration.
+- Update README with accurate instructions.
+
+25. FINAL DELIVERABLES
+
+The completed project must contain:
+
+1. Fully functional Windows desktop application.
+2. Professional modern UI.
+3. English typing tutor.
+4. Bangla phonetic typing tutor.
+5. Bangla Bijoy-style typing tutor.
+6. Arabic typing tutor.
+7. Urdu typing tutor.
+8. Interactive virtual keyboards.
+9. 3D finger guidance system.
+10. Typing lessons.
+11. Typing games.
+12. Typing speed tests.
+13. SQLite local database.
+14. User profiles.
+15. Progress reports.
+16. Certificate generator.
+17. Windows installer configuration.
+18. GitHub Actions workflow.
+19. GitHub artifact download support.
+20. GitHub Release automation.
+21. Complete README documentation.
+
+26. IMPORTANT FINAL INSTRUCTION
+
+Do not try to complete everything by generating a huge amount of code in one response.
+
+Work phase by phase. Keep track of created files and completed features.
+
+After each phase:
+
+- Explain what was implemented.
+- List the files created or modified.
+- Identify any remaining issues.
+- Run relevant checks.
+- Continue to the next phase.
+
+If the environment cannot create a particular file or asset directly, provide the exact source code and instructions needed to create it.
+
+Prioritize a working, stable application over decorative features.
+
+The most important final goal is:
+
+A professional Windows offline multilingual typing tutor that users can install, use without internet, and download automatically from GitHub Actions after running the build workflow.
+
+Begin with Phase 1 now. Do not stop at a proposal or mockup. Start building the actual project.

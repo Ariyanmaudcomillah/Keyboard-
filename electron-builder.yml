@@ -1,0 +1,36 @@
+appId: com.typingmasterpro.app
+productName: Typing Master Pro
+copyright: Copyright © 2026 Typing Master Pro Contributors
+directories:
+  output: release
+  buildResources: resources
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - node_modules/sql.js/**/*
+extraResources:
+  - from: public/sql-wasm.wasm
+    to: sql-wasm.wasm
+  - from: resources/models
+    to: models
+asar: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  verifyUpdateCodeSignature: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Typing Master Pro
+  artifactName: Typing-Master-Pro-Setup-${version}.${ext}
+portable:
+  artifactName: Typing-Master-Pro-Portable-${version}.${ext}

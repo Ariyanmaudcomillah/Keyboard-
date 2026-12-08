@@ -1,0 +1,98 @@
+name: Build Windows Application
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows x64 Installer & Portable
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: Read version from package.json
+        id: pkg
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          echo "version=$version" >> $env:GITHUB_OUTPUT
+          echo "Detected package.json version: $version"
+
+      - name: Install dependencies using lockfile
+        shell: pwsh
+        run: |
+          if (Test-Path package-lock.json) {
+            npm ci
+          } else {
+            npm install
+          }
+
+      - name: Run TypeScript type checks
+        run: |
+          npm run lint
+          npm run lint:electron
+
+      - name: Run application unit tests
+        run: npm test
+
+      - name: Build React + Vite frontend
+        run: npm run build
+
+      - name: Compile Electron main and preload scripts
+        run: npm run build:electron
+
+      - name: Package Windows 64-bit Installer and Portable Executable
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win --x64 --publish never
+
+      - name: Verify generated Windows artifacts
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path release -Filter "*.exe" | ForEach-Object {
+            Write-Host "Generated artifact: $($_.FullName) ($([math]::Round($_.Length / 1MB, 2)) MB)"
+          }
+          $setup = Get-ChildItem -Path release -Filter "Typing-Master-Pro-Setup-*.exe"
+          $portable = Get-ChildItem -Path release -Filter "Typing-Master-Pro-Portable-*.exe"
+          if (-not $setup -or -not $portable) {
+            throw "Expected both Setup and Portable Windows executables in release/"
+          }
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Typing-Master-Pro-Windows
+          path: |
+            release/Typing-Master-Pro-Setup-*.exe
+            release/Typing-Master-Pro-Portable-*.exe
+            release/*.blockmap
+          retention-days: 30
+
+      - name: Create GitHub Release for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          name: Typing Master Pro ${{ github.ref_name }} (v${{ steps.pkg.outputs.version }})
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          files: |
+            release/Typing-Master-Pro-Setup-*.exe
+            release/Typing-Master-Pro-Portable-*.exe

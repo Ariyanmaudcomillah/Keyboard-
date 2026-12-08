@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: "Noto Sans Local";
+  src: url("./fonts/NotoSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans Local";
+  src: url("./fonts/NotoSans-Bold.ttf") format("truetype");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans Bengali Local";
+  src: url("./fonts/NotoSansBengali-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans Bengali Local";
+  src: url("./fonts/NotoSansBengali-Bold.ttf") format("truetype");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Naskh Arabic Local";
+  src: url("./fonts/NotoNaskhArabic-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Naskh Arabic Local";
+  src: url("./fonts/NotoNaskhArabic-Bold.ttf") format("truetype");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Nastaliq Urdu Local";
+  src: url("./fonts/NotoNastaliqUrdu-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Nastaliq Urdu Local";
+  src: url("./fonts/NotoNastaliqUrdu-Bold.ttf") format("truetype");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Local";
+  src: url("./fonts/JetBrainsMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Local";
+  src: url("./fonts/JetBrainsMono-SemiBold.ttf") format("truetype");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --font-ui: "Noto Sans Local", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Local", "Cascadia Mono", Consolas, monospace;
+  --font-bn: "Noto Sans Bengali Local", "Nirmala UI", "SolaimanLipi", "Vrinda", sans-serif;
+  --font-ar: "Noto Naskh Arabic Local", "Segoe UI", Tahoma, Arial, sans-serif;
+  --font-ur: "Noto Nastaliq Urdu Local", "Jameel Noori Nastaleeq", "Noto Naskh Arabic Local", Tahoma, sans-serif;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-ui);
+  margin: 0;
+}
+
+.font-mono,
+code,
+pre {
+  font-family: var(--font-mono);
+}
+
+.font-lang-en {
+  font-family: var(--font-ui);
+}
+
+.font-lang-bn {
+  font-family: var(--font-bn);
+}
+
+.font-lang-ar {
+  font-family: var(--font-ar);
+}
+
+.font-lang-ur {
+  font-family: var(--font-ur);
+  line-height: 2.1;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

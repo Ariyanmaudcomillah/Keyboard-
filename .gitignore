@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+dist-electron/
+release/
+coverage/
+.playwright-cli/
+.DS_Store
+*.log
+*.sqlite
+*.sqlite-journal
+.env*
+!.env.example

@@ -1,0 +1,6 @@
+{
+  "name": "Typing Master Pro",
+  "description": "Offline multilingual touch-typing tutor for English, Bangla, Arabic, and Urdu with 3D hand guidance, virtual keyboards, games, speed tests, and local SQLite storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
