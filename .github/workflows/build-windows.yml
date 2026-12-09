@@ -3,6 +3,9 @@ name: Build Windows Application
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
+      - master
     tags:
       - 'v*'
 
@@ -22,8 +25,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: '**/package-lock.json'
 
       - name: Read version from package.json
         id: pkg
@@ -33,13 +34,13 @@ jobs:
           echo "version=$version" >> $env:GITHUB_OUTPUT
           echo "Detected package.json version: $version"
 
-      - name: Install dependencies using lockfile
+      - name: Install dependencies
         shell: pwsh
         run: |
           if (Test-Path package-lock.json) {
             npm ci
           } else {
-            npm install
+            npm install --no-audit --no-fund
           }
 
       - name: Run TypeScript type checks
@@ -59,6 +60,7 @@ jobs:
       - name: Package Windows 64-bit Installer and Portable Executable
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npx electron-builder --win --x64 --publish never
 
       - name: Verify generated Windows artifacts
