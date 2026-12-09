@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Upload } from 'lucide-react';
 import { Hand3DScene } from '../animations/Hand3DScene';
 import { KEY_BY_CODE } from '../keyboard-layouts/physicalKeys';
@@ -9,24 +9,39 @@ interface FingerGuide3DPageProps {
 }
 
 const DEMO_KEYS = [
+  'Digit1',
+  'Digit5',
+  'Digit8',
+  'Backspace',
+  'KeyQ',
+  'KeyW',
+  'KeyE',
+  'KeyR',
+  'KeyT',
+  'KeyY',
+  'KeyU',
+  'KeyI',
+  'KeyO',
+  'KeyP',
   'KeyA',
   'KeyS',
   'KeyD',
   'KeyF',
-  'Space',
+  'KeyG',
+  'KeyH',
   'KeyJ',
   'KeyK',
   'KeyL',
   'Semicolon',
-  'KeyQ',
-  'KeyE',
-  'KeyR',
-  'KeyU',
-  'KeyI',
-  'KeyP',
+  'Enter',
   'KeyZ',
+  'KeyX',
   'KeyC',
+  'KeyV',
+  'KeyB',
+  'KeyN',
   'KeyM',
+  'Space',
 ];
 
 export const FingerGuide3DPage: React.FC<FingerGuide3DPageProps> = ({ settings }) => {
@@ -35,7 +50,7 @@ export const FingerGuide3DPage: React.FC<FingerGuide3DPageProps> = ({ settings }
   const [shiftReq, setShiftReq] = useState(false);
   const [customGlbUrl, setCustomGlbUrl] = useState<string | null>(null);
   const [modelStatus, setModelStatus] = useState<string>(
-    'Active: Articulated Procedural 3D Human Hands'
+    'Active: Articulated Sculpted 3D Human Hands'
   );
 
   const spec = KEY_BY_CODE[selectedCode];
@@ -46,6 +61,21 @@ export const FingerGuide3DPage: React.FC<FingerGuide3DPageProps> = ({ settings }
     setPressedCode(code);
     window.setTimeout(() => setPressedCode(null), 260);
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (KEY_BY_CODE[e.code]) {
+        if (e.code === 'Space') e.preventDefault();
+        setShiftReq(e.shiftKey);
+        triggerKeyStrike(e.code);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleGlbUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

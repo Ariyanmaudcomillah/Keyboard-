@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FINGER_INFO, HOME_ROW_CODES_BY_FINGER } from '../keyboard-layouts/physicalKeys';
 import { FingerId } from '../shared/types';
+import { FingerIKSolution, solveFingerReachPose } from './fingerIK';
 import { Hand2DFallback } from './Hand2DFallback';
 import {
   buildArticulatedHand,
@@ -12,6 +13,8 @@ import {
   FingerJointRig,
   HandRig,
   KeyboardDeckRig,
+  LEFT_HAND_HOME_WORLD,
+  RIGHT_HAND_HOME_WORLD,
 } from './handModelBuilder';
 
 interface Hand3DSceneProps {
@@ -28,6 +31,7 @@ interface Hand3DSceneProps {
 
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
+const _vec3C = new THREE.Vector3();
 const _colorTarget = new THREE.Color(0x0284c7);
 const _colorPressed = new THREE.Color(0x10b981);
 
@@ -94,7 +98,6 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
   const sceneRef = useRef<THREE.Scene | null>(null);
   const proceduralHandsGroupRef = useRef<THREE.Group | null>(null);
 
-  // Trigger re-render when typing target or theme changes
   useEffect(() => {
     requestRenderRef.current?.();
   }, [targetKeyCode, targetFinger, pressedKeyCode, shiftRequired, theme, cameraPreset, animationsEnabled]);
@@ -111,7 +114,7 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
         customGlbGroupRef.current = null;
       }
       procGroup.visible = true;
-      onModelStatusChange?.('Active: Articulated Procedural 3D Human Hands');
+      onModelStatusChange?.('Active: Articulated Sculpted 3D Human Hands');
       requestRenderRef.current?.();
       return;
     }
@@ -167,7 +170,7 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 0.94;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -185,54 +188,58 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
     pmremGenerator.dispose();
 
     const applySceneTheme = (t: 'light' | 'dark') => {
-      const bgHex = t === 'dark' ? 0x0b1220 : 0xf1f5f9;
+      const bgHex = t === 'dark' ? 0x0f172a : 0xeff3f8;
       scene.background = new THREE.Color(bgHex);
-      scene.fog = new THREE.Fog(bgHex, 11, 24);
+      scene.fog = new THREE.Fog(bgHex, 12, 26);
     };
     applySceneTheme(propsRef.current.theme);
 
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 60);
-    camera.position.set(0, 4.7, 5.4);
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 60);
+    camera.position.set(0, 3.65, 4.85);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0.35, 0.1);
+    controls.target.set(-0.22, 0.22, 0.25);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 3.2;
+    controls.minDistance = 3.0;
     controls.maxDistance = 10.5;
     controls.maxPolarAngle = Math.PI / 2.05;
     controls.update();
 
-    // Warm key light + cool Hemisphere fill
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.85);
+    // Studio 3-point lighting for warm sculptural skin & sharp keycap bevels
+    const hemiLight = new THREE.HemisphereLight(0xfff1e6, 0x334155, 0.58);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.85);
-    keyLight.position.set(3.5, 6.5, 4.2);
+    const keyLight = new THREE.DirectionalLight(0xfff4e6, 1.42);
+    keyLight.position.set(3.2, 6.8, 4.4);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.left = -5;
-    keyLight.shadow.camera.right = 5;
-    keyLight.shadow.camera.top = 4;
-    keyLight.shadow.camera.bottom = -4;
-    keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.02;
+    keyLight.shadow.camera.left = -5.5;
+    keyLight.shadow.camera.right = 5.5;
+    keyLight.shadow.camera.top = 4.5;
+    keyLight.shadow.camera.bottom = -4.5;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.normalBias = 0.018;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
-    rimLight.position.set(-4, 3.5, -4);
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.48);
+    fillLight.position.set(-4.5, 4.2, 3.0);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    rimLight.position.set(-2.5, 3.8, -5.0);
     scene.add(rimLight);
 
-    // Desk surface + subtle contact plane
-    const deskGeo = new THREE.PlaneGeometry(24, 24);
+    // Wide seamless desk surface blending smoothly into fog
+    const deskGeo = new THREE.PlaneGeometry(80, 80);
     deskGeo.rotateX(-Math.PI / 2);
     const deskMat = new THREE.MeshStandardMaterial({
       color: 0xe2e8f0,
-      roughness: 0.85,
-      metalness: 0.05,
+      roughness: 0.88,
+      metalness: 0.04,
     });
     const deskMesh = new THREE.Mesh(deskGeo, deskMat);
-    deskMesh.position.y = -0.28;
+    deskMesh.position.y = -0.32;
     deskMesh.receiveShadow = true;
     scene.add(deskMesh);
 
@@ -243,8 +250,8 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
     proceduralHandsGroupRef.current = handsGroup;
     scene.add(handsGroup);
 
-    const leftHand: HandRig = buildArticulatedHand('left', new THREE.Vector3(-1.45, 0.68, 0.96));
-    const rightHand: HandRig = buildArticulatedHand('right', new THREE.Vector3(1.45, 0.68, 0.96));
+    const leftHand: HandRig = buildArticulatedHand('left', LEFT_HAND_HOME_WORLD.clone());
+    const rightHand: HandRig = buildArticulatedHand('right', RIGHT_HAND_HOME_WORLD.clone());
     handsGroup.add(leftHand.root);
     handsGroup.add(rightHand.root);
 
@@ -252,13 +259,12 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
       renderer.compile(scene, camera);
     }
 
-    onModelStatusChange?.('Active: Articulated Procedural 3D Human Hands');
+    onModelStatusChange?.('Active: Articulated Sculpted 3D Human Hands');
 
     let frameId = 0;
     let renderBusy = false;
     let renderDirty = false;
     let lastTime = performance.now();
-    let activeMotionEnergy = 0;
     let userControlling = false;
     let activePresetTarget: 'typist' | 'top' | 'side' | null = null;
     let lastPreset = propsRef.current.cameraPreset;
@@ -294,6 +300,17 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
       frameId = window.setTimeout(poll, 5);
     }
 
+    const getThumbSpaceAdjustedPos = (
+      fingerId: FingerId,
+      rawPos: THREE.Vector3,
+      out: THREE.Vector3
+    ): THREE.Vector3 => {
+      out.copy(rawPos);
+      if (fingerId === 'L_THUMB') out.x -= 0.55;
+      else if (fingerId === 'R_THUMB') out.x += 0.55;
+      return out;
+    };
+
     const updateHandPose = (
       handRig: HandRig,
       dt: number,
@@ -304,84 +321,160 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
       animateOn: boolean
     ): boolean => {
       let needsMore = false;
-      const lambda = animateOn ? 14 : 60;
+      const lambda = animateOn ? 15 : 60;
 
-      // Subtle wrist translation toward target key if this hand owns the active finger
       const handOwnsActive =
-        activeFinger &&
-        ((handRig.side === 'left' && activeFinger.startsWith('L_')) ||
-          (handRig.side === 'right' && activeFinger.startsWith('R_')));
+        Boolean(activeFinger) &&
+        ((handRig.side === 'left' && activeFinger!.startsWith('L_')) ||
+          (handRig.side === 'right' && activeFinger!.startsWith('R_')));
 
-      const targetKeyNode = targetKeyCodeVal
-        ? keyboardRig.keysByCode.get(targetKeyCodeVal)
-        : undefined;
+      const isOppositeShiftHand =
+        shiftReq &&
+        Boolean(activeFinger) &&
+        ((handRig.side === 'left' && activeFinger!.startsWith('R_')) ||
+          (handRig.side === 'right' && activeFinger!.startsWith('L_')));
 
-      _vec3A.copy(handRig.homeWorldPos);
-      if (handOwnsActive && targetKeyNode && activeFinger) {
-        const homeCode = HOME_ROW_CODES_BY_FINGER[activeFinger];
-        const homeKeyNode = keyboardRig.keysByCode.get(homeCode);
-        if (homeKeyNode) {
-          _vec3B.copy(targetKeyNode.worldTopPos).sub(homeKeyNode.worldTopPos);
-          _vec3A.x += _vec3B.x * 0.52;
-          _vec3A.z += _vec3B.z * 0.58;
+      let primaryFinger: FingerId | null = null;
+      let primarySolution: FingerIKSolution | null = null;
+
+      if (handOwnsActive && activeFinger && targetKeyCodeVal) {
+        const targetNode = keyboardRig.keysByCode.get(targetKeyCodeVal);
+        const fRig = handRig.fingers[activeFinger];
+        const homeNode = keyboardRig.keysByCode.get(HOME_ROW_CODES_BY_FINGER[activeFinger]);
+        if (targetNode && fRig && homeNode) {
+          primaryFinger = activeFinger;
+          const isPressing =
+            pressedKeyVal === targetKeyCodeVal ||
+            (pressedKeyVal ? keyboardRig.keysByCode.get(pressedKeyVal)?.spec.finger === activeFinger : false);
+
+          const tipTarget = getThumbSpaceAdjustedPos(activeFinger, targetNode.worldTopPos, _vec3B);
+          tipTarget.y += isPressing ? -0.025 : 0.045;
+
+          const homeKeyTarget = getThumbSpaceAdjustedPos(activeFinger, homeNode.worldTopPos, _vec3C);
+
+          primarySolution = solveFingerReachPose({
+            handHomeWorld: handRig.homeWorldPos,
+            mcpLocalPos: fRig.homeLocalPos,
+            lengths: fRig.lengths,
+            homeKeyWorld: homeKeyTarget,
+            tipTargetWorld: tipTarget,
+            isThumb: fRig.isThumb,
+            mirrorSign: handRig.mirrorSign,
+            isTargetOrStrike: true,
+          });
+        }
+      } else if (isOppositeShiftHand) {
+        const shiftFinger: FingerId = handRig.side === 'left' ? 'L_PINKY' : 'R_PINKY';
+        const shiftCode = handRig.side === 'left' ? 'ShiftLeft' : 'ShiftRight';
+        const fRig = handRig.fingers[shiftFinger];
+        const shiftNode = keyboardRig.keysByCode.get(shiftCode);
+        const homeNode = keyboardRig.keysByCode.get(HOME_ROW_CODES_BY_FINGER[shiftFinger]);
+        if (fRig && shiftNode && homeNode) {
+          primaryFinger = shiftFinger;
+          _vec3B.copy(shiftNode.worldTopPos);
+          _vec3B.y += 0.02;
+          primarySolution = solveFingerReachPose({
+            handHomeWorld: handRig.homeWorldPos,
+            mcpLocalPos: fRig.homeLocalPos,
+            lengths: fRig.lengths,
+            homeKeyWorld: homeNode.worldTopPos,
+            tipTargetWorld: _vec3B,
+            isThumb: false,
+            mirrorSign: handRig.mirrorSign,
+            isTargetOrStrike: true,
+          });
         }
       }
 
-      const prevX = handRig.root.position.x;
-      const prevZ = handRig.root.position.z;
+      // Compute smooth target hand root position
+      _vec3A.copy(handRig.homeWorldPos);
+      if (primarySolution) {
+        _vec3A.x += primarySolution.handShiftX;
+        _vec3A.y += primarySolution.handShiftY;
+        _vec3A.z += primarySolution.handShiftZ;
+      }
+
       handRig.root.position.x = THREE.MathUtils.damp(handRig.root.position.x, _vec3A.x, lambda, dt);
+      handRig.root.position.y = THREE.MathUtils.damp(handRig.root.position.y, _vec3A.y, lambda, dt);
       handRig.root.position.z = THREE.MathUtils.damp(handRig.root.position.z, _vec3A.z, lambda, dt);
+
+      // Subtle wrist pitch tilt when reaching forward/back
+      const targetWristPitch = primarySolution ? THREE.MathUtils.clamp(-primarySolution.handShiftZ * 0.06, -0.08, 0.08) : 0;
+      handRig.wristPivot.rotation.x = THREE.MathUtils.damp(
+        handRig.wristPivot.rotation.x,
+        targetWristPitch,
+        lambda,
+        dt
+      );
+
       if (
-        Math.abs(handRig.root.position.x - _vec3A.x) > 0.004 ||
-        Math.abs(handRig.root.position.z - _vec3A.z) > 0.004 ||
-        Math.abs(prevX - handRig.root.position.x) > 0.002 ||
-        Math.abs(prevZ - handRig.root.position.z) > 0.002
+        Math.abs(handRig.root.position.x - _vec3A.x) > 0.003 ||
+        Math.abs(handRig.root.position.y - _vec3A.y) > 0.003 ||
+        Math.abs(handRig.root.position.z - _vec3A.z) > 0.003
       ) {
         needsMore = true;
       }
 
-      // Per-finger joint flexion & color zone highlight
+      // Solve & apply per-finger angles
       Object.values(handRig.fingers).forEach((fRig: FingerJointRig | undefined) => {
         if (!fRig) return;
-        const isTargetFinger = activeFinger === fRig.fingerId;
-        const isShiftPinky =
-          shiftReq &&
-          ((handRig.side === 'left' &&
-            activeFinger?.startsWith('R_') &&
-            fRig.fingerId === 'L_PINKY') ||
-            (handRig.side === 'right' &&
-              activeFinger?.startsWith('L_') &&
-              fRig.fingerId === 'R_PINKY'));
 
-        const pressedSpec = pressedKeyVal ? keyboardRig.keysByCode.get(pressedKeyVal)?.spec : undefined;
-        const isStriking = pressedSpec?.finger === fRig.fingerId;
+        let sol: FingerIKSolution;
+        const isPrimary = fRig.fingerId === primaryFinger && primarySolution !== null;
 
-        const targetMcpX = isStriking
-          ? fRig.baseMcpRotX + 0.42
-          : isTargetFinger || isShiftPinky
-          ? fRig.baseMcpRotX + 0.16
-          : fRig.baseMcpRotX;
-        const targetPipX = isStriking
-          ? fRig.basePipRotX + 0.34
-          : isTargetFinger || isShiftPinky
-          ? fRig.basePipRotX - 0.12
-          : fRig.basePipRotX;
-        const targetDipX = isStriking
-          ? fRig.baseDipRotX + 0.25
-          : fRig.baseDipRotX;
+        if (isPrimary && primarySolution) {
+          sol = primarySolution;
+        } else {
+          // Relaxed home-row hover posture for non-active fingers (lifted slightly while palm moves)
+          const homeCode = HOME_ROW_CODES_BY_FINGER[fRig.fingerId];
+          const homeNode = keyboardRig.keysByCode.get(homeCode);
+          if (homeNode) {
+            const restTarget = getThumbSpaceAdjustedPos(fRig.fingerId, homeNode.worldTopPos, _vec3B);
+            restTarget.y += primarySolution ? 0.14 : 0.075;
+            const homeKeyTarget = getThumbSpaceAdjustedPos(fRig.fingerId, homeNode.worldTopPos, _vec3C);
+            sol = solveFingerReachPose({
+              handHomeWorld: handRig.homeWorldPos,
+              mcpLocalPos: fRig.homeLocalPos,
+              lengths: fRig.lengths,
+              homeKeyWorld: homeKeyTarget,
+              tipTargetWorld: restTarget,
+              isThumb: fRig.isThumb,
+              mirrorSign: handRig.mirrorSign,
+              isTargetOrStrike: false,
+            });
+          } else {
+            sol = {
+              mcpRx: 0.15,
+              mcpRy: 0,
+              mcpRz: 0,
+              pipRx: -1.1,
+              dipRx: -0.1,
+              handShiftX: 0,
+              handShiftY: 0,
+              handShiftZ: 0,
+            };
+          }
+        }
 
-        fRig.mcpPivot.rotation.x = THREE.MathUtils.damp(fRig.mcpPivot.rotation.x, targetMcpX, lambda, dt);
-        fRig.pipPivot.rotation.x = THREE.MathUtils.damp(fRig.pipPivot.rotation.x, targetPipX, lambda, dt);
-        fRig.dipPivot.rotation.x = THREE.MathUtils.damp(fRig.dipPivot.rotation.x, targetDipX, lambda, dt);
+        fRig.mcpPivot.rotation.x = THREE.MathUtils.damp(fRig.mcpPivot.rotation.x, sol.mcpRx, lambda, dt);
+        fRig.mcpPivot.rotation.y = THREE.MathUtils.damp(fRig.mcpPivot.rotation.y, sol.mcpRy, lambda, dt);
+        fRig.mcpPivot.rotation.z = THREE.MathUtils.damp(fRig.mcpPivot.rotation.z, sol.mcpRz, lambda, dt);
+        fRig.pipPivot.rotation.x = THREE.MathUtils.damp(fRig.pipPivot.rotation.x, sol.pipRx, lambda, dt);
+        fRig.dipPivot.rotation.x = THREE.MathUtils.damp(fRig.dipPivot.rotation.x, sol.dipRx, lambda, dt);
 
         if (
-          Math.abs(fRig.mcpPivot.rotation.x - targetMcpX) > 0.005 ||
-          Math.abs(fRig.pipPivot.rotation.x - targetPipX) > 0.005
+          Math.abs(fRig.mcpPivot.rotation.x - sol.mcpRx) > 0.004 ||
+          Math.abs(fRig.mcpPivot.rotation.y - sol.mcpRy) > 0.004 ||
+          Math.abs(fRig.pipPivot.rotation.x - sol.pipRx) > 0.004 ||
+          Math.abs(fRig.dipPivot.rotation.x - sol.dipRx) > 0.004
         ) {
           needsMore = true;
         }
 
-        const desiredEmissive = isStriking ? 1.0 : isTargetFinger || isShiftPinky ? 0.72 : 0.1;
+        const isStriking =
+          pressedKeyVal !== null &&
+          keyboardRig.keysByCode.get(pressedKeyVal)?.spec.finger === fRig.fingerId;
+        const desiredEmissive = isStriking ? 1.1 : isPrimary ? 0.85 : 0.14;
         fRig.indicatorMat.emissiveIntensity = THREE.MathUtils.damp(
           fRig.indicatorMat.emissiveIntensity,
           desiredEmissive,
@@ -396,7 +489,7 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
     const stepScene = (dt: number): boolean => {
       const p = propsRef.current;
       applySceneTheme(p.theme);
-      deskMat.color.setHex(p.theme === 'dark' ? 0x0f172a : 0xe2e8f0);
+      deskMat.color.setHex(p.theme === 'dark' ? 0x0f172a : 0xe6ecf4);
 
       if (p.cameraPreset !== lastPreset) {
         lastPreset = p.cameraPreset;
@@ -408,10 +501,10 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
       if (activePresetTarget && !userControlling) {
         const camPos =
           activePresetTarget === 'top'
-            ? _vec3A.set(0, 7.6, 0.9)
+            ? _vec3A.set(-0.22, 7.2, 0.75)
             : activePresetTarget === 'side'
-            ? _vec3A.set(5.6, 3.2, 3.8)
-            : _vec3A.set(0, 4.7, 5.4);
+            ? _vec3A.set(5.2, 3.1, 3.6)
+            : _vec3A.set(0, 3.65, 4.85);
         camera.position.x = THREE.MathUtils.damp(camera.position.x, camPos.x, 8, dt);
         camera.position.y = THREE.MathUtils.damp(camera.position.y, camPos.y, 8, dt);
         camera.position.z = THREE.MathUtils.damp(camera.position.z, camPos.z, 8, dt);
@@ -431,7 +524,7 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
             (p.targetFinger?.startsWith('L_') && code === 'ShiftRight'));
         const isTarget = p.targetKeyCode === code || isShiftHighlight;
 
-        const targetY = isPressed ? node.basePos.y - 0.065 : node.basePos.y;
+        const targetY = isPressed ? node.basePos.y - 0.068 : node.basePos.y;
         node.mesh.position.y = THREE.MathUtils.damp(node.mesh.position.y, targetY, 18, dt);
         if (Math.abs(node.mesh.position.y - targetY) > 0.002) {
           stillAnimating = true;
@@ -444,8 +537,8 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
           node.material.emissive.copy(_colorTarget);
           node.material.emissiveIntensity = 0.72;
         } else {
-          node.material.emissive.set(FINGER_INFO[node.spec.finger].colorHex);
-          node.material.emissiveIntensity = node.spec.isHomeRow ? 0.09 : 0.02;
+          node.material.emissive.setHex(node.baseEmissiveHex);
+          node.material.emissiveIntensity = node.baseEmissiveIntensity;
         }
       });
 
@@ -488,9 +581,6 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
         lastTime = now;
 
         const moving = stepScene(dt);
-        if (moving) activeMotionEnergy = 1;
-        else activeMotionEnergy = Math.max(0, activeMotionEnergy - dt * 4);
-
         controls.update();
         renderer.render(scene, camera);
 
@@ -541,14 +631,16 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
       <div className="space-y-2">
         <Hand2DFallback
           activeFinger={targetFinger}
-          activeKeyLabel={targetKeyCode ?? undefined}
+          activeKeyCode={targetKeyCode ?? undefined}
+          pressedKeyCode={pressedKeyCode ?? undefined}
+          shiftRequired={shiftRequired}
         />
         {hasAnyWebGLSupport() ? (
           <div className="flex justify-end">
             <button
               type="button"
               onClick={() => setForce2DFallback(false)}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Switch to 3D Hand View
             </button>
@@ -595,7 +687,7 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
               key={preset}
               type="button"
               onClick={() => setCameraPreset(preset)}
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 cameraPreset === preset
                   ? 'bg-sky-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -607,7 +699,7 @@ export const Hand3DScene: React.FC<Hand3DSceneProps> = ({
           <button
             type="button"
             onClick={() => setForce2DFallback(true)}
-            className="px-2.5 py-1 rounded-md font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
+            className="px-2.5 py-1 rounded-md font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 whitespace-nowrap shrink-0 cursor-pointer"
           >
             2D Guide
           </button>
