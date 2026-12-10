@@ -14,7 +14,7 @@
     "clean": "rm -rf dist dist-electron release server.js",
     "lint": "tsc --noEmit",
     "lint:electron": "tsc -p tsconfig.electron.json --noEmit",
-    "test": "tsx --test src/typing-engine/engine.test.ts src/keyboard-layouts/inputMethod.test.ts src/database/sqliteRepository.test.ts src/animations/fingerIK.test.ts"
+    "test": "tsx --test src/typing-engine/engine.test.ts src/keyboard-layouts/inputMethod.test.ts src/database/sqliteRepository.test.ts src/animations/fingerIK.test.ts src/animations/hand2DKinematics.test.ts src/lesson-engine/lessons.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

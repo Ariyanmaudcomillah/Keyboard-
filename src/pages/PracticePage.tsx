@@ -215,6 +215,8 @@ export const PracticePage: React.FC<PracticePageProps> = ({
           animationsEnabled={settings.animationsEnabled}
           show3DHandsDefault={settings.show3DHandsInLessons}
           customOverrides={settings.customLayoutMappings}
+          hasNextLesson={mode === 'guided'}
+          onNextLesson={() => setActivePromptSeed((s) => s + 1)}
           onComplete={(metrics) => {
             void onRecordSession(metrics);
           }}

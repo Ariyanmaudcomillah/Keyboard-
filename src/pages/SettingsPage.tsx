@@ -246,7 +246,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </label>
           <label className="flex items-center justify-between cursor-pointer">
             <span className="text-sm text-slate-700 dark:text-slate-300">
-              3D Hand &amp; Interface Animations
+              Smooth Hand &amp; Interface Animations
             </span>
             <input
               type="checkbox"
@@ -259,7 +259,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </label>
           <label className="flex items-center justify-between cursor-pointer">
             <span className="text-sm text-slate-700 dark:text-slate-300">
-              Show 3D Finger Guide During Lessons by Default
+              Show Animated Hands on Keyboard During Lessons
             </span>
             <input
               type="checkbox"

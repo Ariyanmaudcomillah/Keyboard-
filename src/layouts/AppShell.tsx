@@ -44,7 +44,7 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: React.ComponentTyp
   { id: 'test', label: 'Typing Test', icon: Timer },
   { id: 'games', label: 'Typing Games', icon: Gamepad2 },
   { id: 'keyboard', label: 'Virtual Keyboard', icon: Keyboard },
-  { id: 'guide3d', label: '3D Finger Guide', icon: Hand },
+  { id: 'guide3d', label: 'Finger Guide', icon: Hand },
   { id: 'progress', label: 'My Progress', icon: BarChart3 },
   { id: 'certificates', label: 'Certificates', icon: Award },
   { id: 'profiles', label: 'User Profiles', icon: Users },

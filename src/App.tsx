@@ -352,7 +352,9 @@ export default function App() {
         />
       ) : null}
 
-      {section === 'guide3d' ? <FingerGuide3DPage settings={settings} /> : null}
+      {section === 'guide3d' ? (
+        <FingerGuide3DPage settings={settings} layoutId={activeUser.preferredLayout} />
+      ) : null}
 
       {section === 'progress' ? (
         <ProgressPage

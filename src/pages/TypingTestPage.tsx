@@ -129,6 +129,21 @@ export const TypingTestPage: React.FC<TypingTestPageProps> = ({
     [engine, remainingSec]
   );
 
+  useEffect(() => {
+    const onWindowKeyDown = (e: KeyboardEvent) => {
+      if (finishedResult) return;
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.isComposing || e.key === 'Process') return;
+      if (document.activeElement === inputRef.current) return;
+      const tag = (document.activeElement as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+      inputRef.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener('keydown', onWindowKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onWindowKeyDown, { capture: true });
+  }, [finishedResult]);
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (finishedResult) {
       e.preventDefault();
@@ -286,6 +301,7 @@ export const TypingTestPage: React.FC<TypingTestPageProps> = ({
 
         <textarea
           ref={inputRef}
+          autoFocus
           rows={3}
           dir={langMeta.direction}
           value={engine.typedText}

@@ -45,7 +45,7 @@ export const AboutPage: React.FC = () => {
             <kbd className="font-mono font-semibold">Alt + 5</kbd>
           </div>
           <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 py-1.5">
-            <span>3D Finger Guide</span>
+            <span>Finger Guide</span>
             <kbd className="font-mono font-semibold">Alt + 7</kbd>
           </div>
         </div>
@@ -57,7 +57,7 @@ export const AboutPage: React.FC = () => {
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           This repository includes <code className="font-mono">.github/workflows/build-windows.yml</code> and{' '}
-          <code className="font-mono">electron-builder.yml</code> to automatically compile TypeScript, run unit tests, bundle Vite, and package both the 64-bit Windows Setup installer and Portable executable on GitHub&apos;s <code className="font-mono">windows-latest</code> runner.
+          <code className="font-mono">electron-builder.yml</code> to automatically compile TypeScript, run unit tests, bundle Vite, and package the 64-bit Windows Setup installer on GitHub&apos;s <code className="font-mono">windows-latest</code> runner.
         </p>
       </section>
     </div>
