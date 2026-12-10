@@ -24,30 +24,19 @@ An offline-first Windows desktop touch-typing tutor built with **TypeScript**, *
 
 ---
 
-## How to Download the Windows Installer from GitHub Actions
+## How to Download the Direct Windows `.exe` Files (No Unzip Required)
 
-You can build and download the Windows 64-bit installer directly from GitHub without installing Node.js or build tools on your computer:
+Every push to `main`/`master` or manual workflow run automatically builds both Windows 64-bit executables and publishes them directly to **GitHub Releases**:
 
 1. Open the GitHub repository in your web browser.
-2. Click the **Actions** tab at the top of the repository.
-3. In the left workflow list, select **Build Windows Application**.
-4. Click the **Run workflow** dropdown button on the right.
-5. Select the appropriate branch (for example, `main`).
-6. Click the green **Run workflow** button again to start the build.
-7. Wait for the workflow run on `windows-latest` to finish with a green checkmark.
-8. Click on the completed workflow run to open its summary page.
-9. Scroll down to the **Artifacts** section at the bottom of the page.
-10. Click **Typing-Master-Pro-Windows** to download the build ZIP archive.
-11. Extract the downloaded ZIP file on your Windows 10 or Windows 11 PC.
-12. Run **`Typing-Master-Pro-Setup-1.0.0.exe`** (Windows installer) or **`Typing-Master-Pro-Portable-1.0.0.exe`** (no installation required).
+2. Click **Releases** on the right sidebar (or wait ~2–4 minutes for the **Build Windows Application** workflow under the **Actions** tab to finish with a green checkmark).
+3. Under **Assets**, click directly to download **`Typing-Master-Pro-Setup-1.0.0.exe`** (Windows installer) or **`Typing-Master-Pro-Portable-1.0.0.exe`** (portable, no installation required).
+4. Run the `.exe` directly on Windows 10 or Windows 11 (64-bit) — no ZIP extraction needed.
 
-### Downloading from GitHub Releases (Version Tags)
+### Alternative: Running Manually from GitHub Actions
 
-When a version tag (such as `v1.0.0`) is pushed to the repository, GitHub Actions automatically builds the Windows executables and publishes a GitHub Release:
-
-1. Open the repository on GitHub and click **Releases** on the right sidebar.
-2. Select the latest release (for example, `v1.0.0`).
-3. Under **Assets**, download **`Typing-Master-Pro-Setup-1.0.0.exe`** or **`Typing-Master-Pro-Portable-1.0.0.exe`**.
+1. Click the **Actions** tab, select **Build Windows Application**, and click **Run workflow**.
+2. Once finished, download directly from **Releases**, or download **`Typing-Master-Pro-Setup-EXE`** / **`Typing-Master-Pro-Portable-EXE`** under **Artifacts** (GitHub Actions artifacts are always zipped by GitHub, whereas **Releases** gives direct `.exe` downloads).
 
 ### Repository Permission Note for Maintainers
 

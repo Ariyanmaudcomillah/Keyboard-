@@ -75,23 +75,47 @@ jobs:
             throw "Expected both Setup and Portable Windows executables in release/"
           }
 
-      - name: Upload Windows artifacts
+      - name: Upload Setup EXE Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Typing-Master-Pro-Windows
-          path: |
-            release/Typing-Master-Pro-Setup-*.exe
-            release/Typing-Master-Pro-Portable-*.exe
-            release/*.blockmap
+          name: Typing-Master-Pro-Setup-EXE
+          path: release/Typing-Master-Pro-Setup-*.exe
+          if-no-files-found: error
           retention-days: 30
 
-      - name: Create GitHub Release for version tags
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Upload Portable EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Typing-Master-Pro-Portable-EXE
+          path: release/Typing-Master-Pro-Portable-*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Determine Release Tag
+        id: rel
+        shell: pwsh
+        run: |
+          if ("${{ github.ref }}".StartsWith("refs/tags/v")) {
+            echo "tag=${{ github.ref_name }}" >> $env:GITHUB_OUTPUT
+            echo "name=Typing Master Pro ${{ github.ref_name }} (v${{ steps.pkg.outputs.version }})" >> $env:GITHUB_OUTPUT
+          } else {
+            echo "tag=v${{ steps.pkg.outputs.version }}-latest" >> $env:GITHUB_OUTPUT
+            echo "name=Typing Master Pro v${{ steps.pkg.outputs.version }} (Direct Windows EXE)" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Publish Direct Windows EXE to GitHub Releases
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          name: Typing Master Pro ${{ github.ref_name }} (v${{ steps.pkg.outputs.version }})
+          tag_name: ${{ steps.rel.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ steps.rel.outputs.name }}
+          body: |
+            ## Direct Windows 64-bit Downloads (No Unzip Required)
+            Click directly to download and run on Windows 10 / 11 (64-bit):
+            - **Windows Installer (Recommended):** `Typing-Master-Pro-Setup-${{ steps.pkg.outputs.version }}.exe`
+            - **Windows Portable (No Installation):** `Typing-Master-Pro-Portable-${{ steps.pkg.outputs.version }}.exe`
           generate_release_notes: true
           draft: false
           prerelease: false
