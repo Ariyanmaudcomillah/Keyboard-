@@ -24,19 +24,19 @@ An offline-first Windows desktop touch-typing tutor built with **TypeScript**, *
 
 ---
 
-## How to Download the Direct Windows `.exe` Files (No Unzip Required)
+## How to Download the Direct Windows Setup `.exe` (No ZIP Required)
 
-Every push to `main`/`master` or manual workflow run automatically builds both Windows 64-bit executables and publishes them directly to **GitHub Releases**:
+Every push to `main`/`master` or manual workflow run automatically builds the Windows 64-bit setup installer (**`Typing-Master-Pro-Setup-1.0.0.exe`**) and publishes it directly to **GitHub Releases**:
 
 1. Open the GitHub repository in your web browser.
-2. Click **Releases** on the right sidebar (or wait ~2–4 minutes for the **Build Windows Application** workflow under the **Actions** tab to finish with a green checkmark).
-3. Under **Assets**, click directly to download **`Typing-Master-Pro-Setup-1.0.0.exe`** (Windows installer) or **`Typing-Master-Pro-Portable-1.0.0.exe`** (portable, no installation required).
-4. Run the `.exe` directly on Windows 10 or Windows 11 (64-bit) — no ZIP extraction needed.
+2. Click **Releases** on the right sidebar (or open the completed run in the **Actions** tab and click the direct `.exe` download link in the run summary).
+3. Under **Assets**, click **`Typing-Master-Pro-Setup-1.0.0.exe`** to download the installer directly.
+4. Double-click **`Typing-Master-Pro-Setup-1.0.0.exe`** on Windows 10 or Windows 11 (64-bit) to install — no ZIP or WinRAR extraction is needed.
 
 ### Alternative: Running Manually from GitHub Actions
 
-1. Click the **Actions** tab, select **Build Windows Application**, and click **Run workflow**.
-2. Once finished, download directly from **Releases**, or download **`Typing-Master-Pro-Setup-EXE`** / **`Typing-Master-Pro-Portable-EXE`** under **Artifacts** (GitHub Actions artifacts are always zipped by GitHub, whereas **Releases** gives direct `.exe` downloads).
+1. Click the **Actions** tab, select **Build Windows Setup Installer**, and click **Run workflow**.
+2. Wait ~2–4 minutes for the green checkmark, then click the direct **`Typing-Master-Pro-Setup-1.0.0.exe`** link in the workflow summary (or go to **Releases**).
 
 ### Repository Permission Note for Maintainers
 

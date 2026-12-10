@@ -1,4 +1,4 @@
-name: Build Windows Application
+name: Build Windows Setup Installer
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build-windows:
-    name: Build Windows x64 Installer & Portable
+    name: Build Windows x64 Setup EXE
     runs-on: windows-latest
 
     steps:
@@ -57,39 +57,33 @@ jobs:
       - name: Compile Electron main and preload scripts
         run: npm run build:electron
 
-      - name: Package Windows 64-bit Installer and Portable Executable
+      - name: Package Windows 64-bit Setup Installer
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder --win --x64 --publish never
+        run: npx electron-builder --win nsis --x64 --publish never
 
-      - name: Verify generated Windows artifacts
+      - name: Verify generated Setup EXE integrity
+        id: verify
         shell: pwsh
         run: |
-          Get-ChildItem -Path release -Filter "*.exe" | ForEach-Object {
-            Write-Host "Generated artifact: $($_.FullName) ($([math]::Round($_.Length / 1MB, 2)) MB)"
+          $setup = Get-ChildItem -Path release -Filter "Typing-Master-Pro-Setup-*.exe" | Select-Object -First 1
+          if (-not $setup) {
+            throw "Expected Typing-Master-Pro-Setup-*.exe in release/"
           }
-          $setup = Get-ChildItem -Path release -Filter "Typing-Master-Pro-Setup-*.exe"
-          $portable = Get-ChildItem -Path release -Filter "Typing-Master-Pro-Portable-*.exe"
-          if (-not $setup -or -not $portable) {
-            throw "Expected both Setup and Portable Windows executables in release/"
+          if ($setup.Length -lt 20MB) {
+            throw "Generated Setup EXE is unexpectedly small ($($setup.Length) bytes)"
           }
-
-      - name: Upload Setup EXE Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Typing-Master-Pro-Setup-EXE
-          path: release/Typing-Master-Pro-Setup-*.exe
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload Portable EXE Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Typing-Master-Pro-Portable-EXE
-          path: release/Typing-Master-Pro-Portable-*.exe
-          if-no-files-found: error
-          retention-days: 30
+          $bytes = [System.IO.File]::ReadAllBytes($setup.FullName)
+          if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
+            throw "Generated Setup EXE does not have a valid PE (MZ) header"
+          }
+          $sha256 = (Get-FileHash -Path $setup.FullName -Algorithm SHA256).Hash
+          $sizeMb = [math]::Round($setup.Length / 1MB, 2)
+          Write-Host "Verified Setup EXE: $($setup.Name) ($sizeMb MB), SHA256=$sha256"
+          echo "filename=$($setup.Name)" >> $env:GITHUB_OUTPUT
+          echo "size_mb=$sizeMb" >> $env:GITHUB_OUTPUT
+          echo "sha256=$sha256" >> $env:GITHUB_OUTPUT
 
       - name: Determine Release Tag
         id: rel
@@ -97,13 +91,32 @@ jobs:
         run: |
           if ("${{ github.ref }}".StartsWith("refs/tags/v")) {
             echo "tag=${{ github.ref_name }}" >> $env:GITHUB_OUTPUT
-            echo "name=Typing Master Pro ${{ github.ref_name }} (v${{ steps.pkg.outputs.version }})" >> $env:GITHUB_OUTPUT
+            echo "name=Typing Master Pro ${{ github.ref_name }} (Windows Setup)" >> $env:GITHUB_OUTPUT
           } else {
             echo "tag=v${{ steps.pkg.outputs.version }}-latest" >> $env:GITHUB_OUTPUT
-            echo "name=Typing Master Pro v${{ steps.pkg.outputs.version }} (Direct Windows EXE)" >> $env:GITHUB_OUTPUT
+            echo "name=Typing Master Pro v${{ steps.pkg.outputs.version }} (Windows Setup)" >> $env:GITHUB_OUTPUT
           }
 
-      - name: Publish Direct Windows EXE to GitHub Releases
+      - name: Clean old Portable EXE asset from rolling release if present
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.rel.outputs.tag }}"
+          $assetsJson = gh release view $tag --json assets 2>$null
+          if ($LASTEXITCODE -eq 0 -and $assetsJson) {
+            $assets = ($assetsJson | ConvertFrom-Json).assets
+            foreach ($asset in $assets) {
+              if ($asset.name -like "*Portable*") {
+                gh release delete-asset $tag $asset.name -y
+              }
+            }
+          }
+
+      - name: Publish Direct Setup EXE to GitHub Releases
+        id: gh_release
+        continue-on-error: true
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -111,14 +124,57 @@ jobs:
           tag_name: ${{ steps.rel.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: ${{ steps.rel.outputs.name }}
+          make_latest: true
           body: |
-            ## Direct Windows 64-bit Downloads (No Unzip Required)
-            Click directly to download and run on Windows 10 / 11 (64-bit):
-            - **Windows Installer (Recommended):** `Typing-Master-Pro-Setup-${{ steps.pkg.outputs.version }}.exe`
-            - **Windows Portable (No Installation):** `Typing-Master-Pro-Portable-${{ steps.pkg.outputs.version }}.exe`
+            ## Direct Windows 64-bit Setup Installer (No ZIP / No WinRAR Needed)
+            Click directly below to download **`${{ steps.verify.outputs.filename }}`** (${{ steps.verify.outputs.size_mb }} MB) and run it on Windows 10 / 11 (64-bit):
+
+            - **SHA256:** `${{ steps.verify.outputs.sha256 }}`
           generate_release_notes: true
           draft: false
           prerelease: false
-          files: |
-            release/Typing-Master-Pro-Setup-*.exe
-            release/Typing-Master-Pro-Portable-*.exe
+          files: release/Typing-Master-Pro-Setup-*.exe
+
+      - name: Upload Uncompressed Fallback Artifact (only if Release publish lacked permission)
+        if: steps.gh_release.outcome != 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Typing-Master-Pro-Setup-EXE
+          path: release/Typing-Master-Pro-Setup-*.exe
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Write Direct Download Summary
+        shell: pwsh
+        run: |
+          $repo = "${{ github.repository }}"
+          $tag = "${{ steps.rel.outputs.tag }}"
+          $file = "${{ steps.verify.outputs.filename }}"
+          $size = "${{ steps.verify.outputs.size_mb }}"
+          $sha = "${{ steps.verify.outputs.sha256 }}"
+          $directUrl = "https://github.com/$repo/releases/download/$tag/$file"
+          $releasePage = "https://github.com/$repo/releases/tag/$tag"
+
+          if ("${{ steps.gh_release.outcome }}" -eq "success") {
+            $lines = @(
+              "## Windows Setup Installer Ready (Direct .EXE - No ZIP!)",
+              "- **Direct Download (.exe):** [$file ($size MB)]($directUrl)",
+              "- **Release Page:** [Open Release $tag]($releasePage)",
+              "- **SHA256:** ``$sha``",
+              "",
+              "Click the ``.exe`` link above directly in your browser. No WinRAR or ZIP extraction is required."
+            )
+            $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          } else {
+            $lines = @(
+              "## Action Needed to Enable Direct .EXE Downloads",
+              "The Windows Setup EXE built successfully (**$file**, $size MB, SHA256: ``$sha``), but **GitHub Releases** returned a permission error so the workflow fell back to an uncompressed ZIP artifact (``Typing-Master-Pro-Setup-EXE``).",
+              "",
+              "To get **direct .exe downloads without any ZIP or WinRAR**:",
+              "1. Open **Settings -> Actions -> General** in your repository.",
+              "2. Under **Workflow permissions**, select **Read and write permissions** and click **Save**.",
+              "3. Re-run this workflow."
+            )
+            $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          }
