@@ -63,7 +63,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npx electron-builder --win nsis --x64 --publish never
 
-      - name: Verify generated Setup EXE integrity
+      - name: Verify generated Setup EXE and assign immutable build filename
         id: verify
         shell: pwsh
         run: |
@@ -78,11 +78,26 @@ jobs:
           if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
             throw "Generated Setup EXE does not have a valid PE (MZ) header"
           }
+
+          # Give non-tag CI runs an immutable filename so browser resume/CDN cache never mixes two builds
+          if (-not "${{ github.ref }}".StartsWith("refs/tags/v")) {
+            $ver = "${{ steps.pkg.outputs.version }}"
+            $runNum = "${{ github.run_number }}"
+            $newName = "Typing-Master-Pro-Setup-$ver-b$runNum.exe"
+            $newPath = Join-Path $setup.DirectoryName $newName
+            if ($setup.FullName -ne $newPath) {
+              Move-Item -Path $setup.FullName -Destination $newPath -Force
+              $setup = Get-Item -Path $newPath
+            }
+          }
+
           $sha256 = (Get-FileHash -Path $setup.FullName -Algorithm SHA256).Hash
           $sizeMb = [math]::Round($setup.Length / 1MB, 2)
-          Write-Host "Verified Setup EXE: $($setup.Name) ($sizeMb MB), SHA256=$sha256"
+          $sizeBytes = $setup.Length
+          Write-Host "Verified Setup EXE: $($setup.Name) ($sizeMb MB / $sizeBytes bytes), SHA256=$sha256"
           echo "filename=$($setup.Name)" >> $env:GITHUB_OUTPUT
           echo "size_mb=$sizeMb" >> $env:GITHUB_OUTPUT
+          echo "size_bytes=$sizeBytes" >> $env:GITHUB_OUTPUT
           echo "sha256=$sha256" >> $env:GITHUB_OUTPUT
 
       - name: Determine Release Tag
@@ -93,25 +108,8 @@ jobs:
             echo "tag=${{ github.ref_name }}" >> $env:GITHUB_OUTPUT
             echo "name=Typing Master Pro ${{ github.ref_name }} (Windows Setup)" >> $env:GITHUB_OUTPUT
           } else {
-            echo "tag=v${{ steps.pkg.outputs.version }}-latest" >> $env:GITHUB_OUTPUT
-            echo "name=Typing Master Pro v${{ steps.pkg.outputs.version }} (Windows Setup)" >> $env:GITHUB_OUTPUT
-          }
-
-      - name: Clean old Portable EXE asset from rolling release if present
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: pwsh
-        run: |
-          $tag = "${{ steps.rel.outputs.tag }}"
-          $assetsJson = gh release view $tag --json assets 2>$null
-          if ($LASTEXITCODE -eq 0 -and $assetsJson) {
-            $assets = ($assetsJson | ConvertFrom-Json).assets
-            foreach ($asset in $assets) {
-              if ($asset.name -like "*Portable*") {
-                gh release delete-asset $tag $asset.name -y
-              }
-            }
+            echo "tag=v${{ steps.pkg.outputs.version }}-b${{ github.run_number }}" >> $env:GITHUB_OUTPUT
+            echo "name=Typing Master Pro v${{ steps.pkg.outputs.version }} Build #${{ github.run_number }} (Windows Setup)" >> $env:GITHUB_OUTPUT
           }
 
       - name: Publish Direct Setup EXE to GitHub Releases
@@ -127,9 +125,10 @@ jobs:
           make_latest: true
           body: |
             ## Direct Windows 64-bit Setup Installer (No ZIP / No WinRAR Needed)
-            Click directly below to download **`${{ steps.verify.outputs.filename }}`** (${{ steps.verify.outputs.size_mb }} MB) and run it on Windows 10 / 11 (64-bit):
+            Download **`${{ steps.verify.outputs.filename }}`** (${{ steps.verify.outputs.size_mb }} MB / ${{ steps.verify.outputs.size_bytes }} bytes) and run it on Windows 10 / 11 (64-bit).
 
             - **SHA256:** `${{ steps.verify.outputs.sha256 }}`
+            - If Windows shows *"NSIS Error: Installer integrity check has failed"*, the download stopped or resumed partially—delete the partial file and download cleanly from the link below.
           generate_release_notes: true
           draft: false
           prerelease: false
@@ -152,6 +151,7 @@ jobs:
           $tag = "${{ steps.rel.outputs.tag }}"
           $file = "${{ steps.verify.outputs.filename }}"
           $size = "${{ steps.verify.outputs.size_mb }}"
+          $bytes = "${{ steps.verify.outputs.size_bytes }}"
           $sha = "${{ steps.verify.outputs.sha256 }}"
           $directUrl = "https://github.com/$repo/releases/download/$tag/$file"
           $releasePage = "https://github.com/$repo/releases/tag/$tag"
@@ -159,17 +159,17 @@ jobs:
           if ("${{ steps.gh_release.outcome }}" -eq "success") {
             $lines = @(
               "## Windows Setup Installer Ready (Direct .EXE - No ZIP!)",
-              "- **Direct Download (.exe):** [$file ($size MB)]($directUrl)",
+              "- **Direct Download (.exe):** [$file ($size MB / $bytes bytes)]($directUrl)",
               "- **Release Page:** [Open Release $tag]($releasePage)",
               "- **SHA256:** ``$sha``",
               "",
-              "Click the ``.exe`` link above directly in your browser. No WinRAR or ZIP extraction is required."
+              "Click the ``.exe`` link above directly in your browser. Each build uses a unique URL so browser resume never corrupts the installer."
             )
             $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
           } else {
             $lines = @(
               "## Action Needed to Enable Direct .EXE Downloads",
-              "The Windows Setup EXE built successfully (**$file**, $size MB, SHA256: ``$sha``), but **GitHub Releases** returned a permission error so the workflow fell back to an uncompressed ZIP artifact (``Typing-Master-Pro-Setup-EXE``).",
+              "The Windows Setup EXE built successfully (**$file**, $size MB / $bytes bytes, SHA256: ``$sha``), but **GitHub Releases** returned a permission error so the workflow fell back to an uncompressed ZIP artifact (``Typing-Master-Pro-Setup-EXE``).",
               "",
               "To get **direct .exe downloads without any ZIP or WinRAR**:",
               "1. Open **Settings -> Actions -> General** in your repository.",

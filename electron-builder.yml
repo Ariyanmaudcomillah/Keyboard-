@@ -1,6 +1,7 @@
 appId: com.typingmasterpro.app
 productName: Typing Master Pro
 copyright: Copyright © 2026 Typing Master Pro Contributors
+compression: maximum
 directories:
   output: release
   buildResources: resources
@@ -15,8 +16,6 @@ files:
 extraResources:
   - from: public/sql-wasm.wasm
     to: sql-wasm.wasm
-  - from: resources/models
-    to: models
 asar: true
 win:
   target:
