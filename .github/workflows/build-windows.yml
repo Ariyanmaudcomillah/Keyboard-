@@ -102,7 +102,41 @@ jobs:
           if (-not $installedExe) {
             throw "Installed Typing Master Pro.exe not found under $programsDir after NSIS install"
           }
-          Write-Host "Silent install verified OK at: $($installedExe.FullName)"
+          if ($installedExe.Length -lt 50MB) {
+            throw "Installed Typing Master Pro.exe is unexpectedly small ($($installedExe.Length) bytes)"
+          }
+          $exeBytes = [System.IO.File]::ReadAllBytes($installedExe.FullName)
+          if ($exeBytes[0] -ne 0x4D -or $exeBytes[1] -ne 0x5A) {
+            throw "Installed Typing Master Pro.exe does not have a valid PE (MZ) header"
+          }
+          $installDir = $installedExe.DirectoryName
+          if (-not (Test-Path (Join-Path $installDir "resources\app.asar"))) {
+            throw "Missing resources\app.asar in $installDir"
+          }
+          if (-not (Test-Path (Join-Path $installDir "resources\sql-wasm.wasm"))) {
+            throw "Missing resources\sql-wasm.wasm in $installDir"
+          }
+
+          $startMenuLnk = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Typing Master Pro.lnk"
+          if (-not (Test-Path $startMenuLnk)) {
+            throw "Start Menu shortcut missing at $startMenuLnk"
+          }
+          $shell = New-Object -ComObject WScript.Shell
+          $smTarget = $shell.CreateShortcut($startMenuLnk).TargetPath
+          if ($smTarget -ne $installedExe.FullName) {
+            throw "Start Menu shortcut TargetPath '$smTarget' does not match '$($installedExe.FullName)'"
+          }
+
+          $appProc = Start-Process -FilePath $installedExe.FullName -PassThru
+          Start-Sleep -Seconds 4
+          if ($appProc.HasExited -and $appProc.ExitCode -ne 0) {
+            throw "Installed Typing Master Pro.exe exited prematurely with code $($appProc.ExitCode)"
+          }
+          if (-not $appProc.HasExited) {
+            Stop-Process -Id $appProc.Id -Force -ErrorAction SilentlyContinue
+          }
+          Get-Process -Name "Typing Master Pro" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Write-Host "Silent install, shortcut target, and app launch verified OK at: $($installedExe.FullName)"
 
           $sha256 = (Get-FileHash -Path $setup.FullName -Algorithm SHA256).Hash
           $sizeMb = [math]::Round($setup.Length / 1MB, 2)
