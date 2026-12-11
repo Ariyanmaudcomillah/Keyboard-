@@ -1,7 +1,7 @@
 appId: com.typingmasterpro.app
 productName: Typing Master Pro
 copyright: Copyright © 2026 Typing Master Pro Contributors
-compression: maximum
+compression: normal
 directories:
   output: release
   buildResources: resources
@@ -10,6 +10,7 @@ files:
   - '!dist/assets/aistudio/**/*'
   - dist-electron/**/*
   - package.json
+  - '!node_modules/**/*'
   - node_modules/sql.js/package.json
   - node_modules/sql.js/dist/sql-wasm.js
   - node_modules/sql.js/dist/sql-wasm.wasm
@@ -24,6 +25,7 @@ win:
         - x64
   verifyUpdateCodeSignature: false
 nsis:
+  include: resources/installer.nsh
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true

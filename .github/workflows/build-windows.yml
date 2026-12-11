@@ -26,13 +26,22 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Read version from package.json
+      - name: Read version and resolve build names
         id: pkg
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           echo "version=$version" >> $env:GITHUB_OUTPUT
-          echo "Detected package.json version: $version"
+          if ("${{ github.ref }}".StartsWith("refs/tags/v")) {
+            echo "artifact_name=Typing-Master-Pro-Setup-$version.exe" >> $env:GITHUB_OUTPUT
+            echo "tag=${{ github.ref_name }}" >> $env:GITHUB_OUTPUT
+            echo "release_name=Typing Master Pro ${{ github.ref_name }} (Windows Setup)" >> $env:GITHUB_OUTPUT
+          } else {
+            $runNum = "${{ github.run_number }}"
+            echo "artifact_name=Typing-Master-Pro-Setup-$version-b$runNum.exe" >> $env:GITHUB_OUTPUT
+            echo "tag=v$version-b$runNum" >> $env:GITHUB_OUTPUT
+            echo "release_name=Typing Master Pro v$version Build #$runNum (Windows Setup)" >> $env:GITHUB_OUTPUT
+          }
 
       - name: Install dependencies
         shell: pwsh
@@ -61,15 +70,19 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder --win nsis --x64 --publish never
+        shell: pwsh
+        run: |
+          $artifact = "${{ steps.pkg.outputs.artifact_name }}"
+          npx electron-builder --win nsis --x64 --publish never "-c.nsis.artifactName=$artifact"
 
-      - name: Verify generated Setup EXE and assign immutable build filename
+      - name: Verify Setup EXE and run real silent install check on Windows
         id: verify
         shell: pwsh
         run: |
-          $setup = Get-ChildItem -Path release -Filter "Typing-Master-Pro-Setup-*.exe" | Select-Object -First 1
+          $expectedName = "${{ steps.pkg.outputs.artifact_name }}"
+          $setup = Get-Item -Path (Join-Path "release" $expectedName) -ErrorAction SilentlyContinue
           if (-not $setup) {
-            throw "Expected Typing-Master-Pro-Setup-*.exe in release/"
+            throw "Expected release/$expectedName"
           }
           if ($setup.Length -lt 20MB) {
             throw "Generated Setup EXE is unexpectedly small ($($setup.Length) bytes)"
@@ -79,17 +92,17 @@ jobs:
             throw "Generated Setup EXE does not have a valid PE (MZ) header"
           }
 
-          # Give non-tag CI runs an immutable filename so browser resume/CDN cache never mixes two builds
-          if (-not "${{ github.ref }}".StartsWith("refs/tags/v")) {
-            $ver = "${{ steps.pkg.outputs.version }}"
-            $runNum = "${{ github.run_number }}"
-            $newName = "Typing-Master-Pro-Setup-$ver-b$runNum.exe"
-            $newPath = Join-Path $setup.DirectoryName $newName
-            if ($setup.FullName -ne $newPath) {
-              Move-Item -Path $setup.FullName -Destination $newPath -Force
-              $setup = Get-Item -Path $newPath
-            }
+          # Prove the installer actually runs and installs cleanly on Windows without errors
+          $proc = Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) {
+            throw "Silent NSIS installer self-test failed with exit code $($proc.ExitCode)"
           }
+          $programsDir = Join-Path $env:LOCALAPPDATA "Programs"
+          $installedExe = Get-ChildItem -Path $programsDir -Filter "Typing Master Pro.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $installedExe) {
+            throw "Installed Typing Master Pro.exe not found under $programsDir after NSIS install"
+          }
+          Write-Host "Silent install verified OK at: $($installedExe.FullName)"
 
           $sha256 = (Get-FileHash -Path $setup.FullName -Algorithm SHA256).Hash
           $sizeMb = [math]::Round($setup.Length / 1MB, 2)
@@ -100,18 +113,6 @@ jobs:
           echo "size_bytes=$sizeBytes" >> $env:GITHUB_OUTPUT
           echo "sha256=$sha256" >> $env:GITHUB_OUTPUT
 
-      - name: Determine Release Tag
-        id: rel
-        shell: pwsh
-        run: |
-          if ("${{ github.ref }}".StartsWith("refs/tags/v")) {
-            echo "tag=${{ github.ref_name }}" >> $env:GITHUB_OUTPUT
-            echo "name=Typing Master Pro ${{ github.ref_name }} (Windows Setup)" >> $env:GITHUB_OUTPUT
-          } else {
-            echo "tag=v${{ steps.pkg.outputs.version }}-b${{ github.run_number }}" >> $env:GITHUB_OUTPUT
-            echo "name=Typing Master Pro v${{ steps.pkg.outputs.version }} Build #${{ github.run_number }} (Windows Setup)" >> $env:GITHUB_OUTPUT
-          }
-
       - name: Publish Direct Setup EXE to GitHub Releases
         id: gh_release
         continue-on-error: true
@@ -119,27 +120,27 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: ${{ steps.rel.outputs.tag }}
+          tag_name: ${{ steps.pkg.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: ${{ steps.rel.outputs.name }}
+          name: ${{ steps.pkg.outputs.release_name }}
           make_latest: true
           body: |
-            ## Direct Windows 64-bit Setup Installer (No ZIP / No WinRAR Needed)
+            ## Direct Windows 64-bit Setup Installer (Verified on Windows)
             Download **`${{ steps.verify.outputs.filename }}`** (${{ steps.verify.outputs.size_mb }} MB / ${{ steps.verify.outputs.size_bytes }} bytes) and run it on Windows 10 / 11 (64-bit).
 
             - **SHA256:** `${{ steps.verify.outputs.sha256 }}`
-            - If Windows shows *"NSIS Error: Installer integrity check has failed"*, the download stopped or resumed partially—delete the partial file and download cleanly from the link below.
+            - Verified with silent install check on `windows-latest` before publishing.
           generate_release_notes: true
           draft: false
           prerelease: false
-          files: release/Typing-Master-Pro-Setup-*.exe
+          files: release/${{ steps.verify.outputs.filename }}
 
       - name: Upload Uncompressed Fallback Artifact (only if Release publish lacked permission)
         if: steps.gh_release.outcome != 'success'
         uses: actions/upload-artifact@v4
         with:
           name: Typing-Master-Pro-Setup-EXE
-          path: release/Typing-Master-Pro-Setup-*.exe
+          path: release/${{ steps.verify.outputs.filename }}
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
@@ -148,7 +149,7 @@ jobs:
         shell: pwsh
         run: |
           $repo = "${{ github.repository }}"
-          $tag = "${{ steps.rel.outputs.tag }}"
+          $tag = "${{ steps.pkg.outputs.tag }}"
           $file = "${{ steps.verify.outputs.filename }}"
           $size = "${{ steps.verify.outputs.size_mb }}"
           $bytes = "${{ steps.verify.outputs.size_bytes }}"
@@ -158,18 +159,18 @@ jobs:
 
           if ("${{ steps.gh_release.outcome }}" -eq "success") {
             $lines = @(
-              "## Windows Setup Installer Ready (Direct .EXE - No ZIP!)",
+              "## Windows Setup Installer Ready (Direct .EXE - Verified)",
               "- **Direct Download (.exe):** [$file ($size MB / $bytes bytes)]($directUrl)",
               "- **Release Page:** [Open Release $tag]($releasePage)",
               "- **SHA256:** ``$sha``",
               "",
-              "Click the ``.exe`` link above directly in your browser. Each build uses a unique URL so browser resume never corrupts the installer."
+              "Click the ``.exe`` link above directly in your browser. No WinRAR or ZIP extraction is required."
             )
             $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
           } else {
             $lines = @(
               "## Action Needed to Enable Direct .EXE Downloads",
-              "The Windows Setup EXE built successfully (**$file**, $size MB / $bytes bytes, SHA256: ``$sha``), but **GitHub Releases** returned a permission error so the workflow fell back to an uncompressed ZIP artifact (``Typing-Master-Pro-Setup-EXE``).",
+              "The Windows Setup EXE built and passed Windows install verification (**$file**, $size MB / $bytes bytes, SHA256: ``$sha``), but **GitHub Releases** returned a permission error so the workflow fell back to an artifact upload.",
               "",
               "To get **direct .exe downloads without any ZIP or WinRAR**:",
               "1. Open **Settings -> Actions -> General** in your repository.",
