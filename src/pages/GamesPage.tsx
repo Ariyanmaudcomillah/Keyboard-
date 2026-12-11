@@ -124,6 +124,7 @@ export const GamesPage: React.FC<GamesPageProps> = ({
       { id: nextFallId.current++, word: pickRandomWord(), xPct: 62, yPct: 0, speed: 5.5 },
     ]);
     gameOverSavedRef.current = false;
+    soundEngine.playLessonStart();
     setStatus('playing');
     window.setTimeout(() => inputRef.current?.focus(), 40);
   };

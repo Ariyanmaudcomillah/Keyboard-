@@ -33,15 +33,15 @@ export interface HandPose2D {
 }
 
 export const KEYBOARD_SVG_WIDTH = 860;
-export const KEYBOARD_SVG_HEIGHT = 408;
+export const KEYBOARD_SVG_HEIGHT = 386;
 
 export const KEYBOARD_LAYOUT_METRICS = {
   chassisX: 20,
-  chassisY: 10,
+  chassisY: 8,
   chassisW: 820,
-  chassisH: 266,
-  topBarH: 26,
-  keysStartY: 42,
+  chassisH: 244,
+  topBarH: 0,
+  keysStartY: 16,
   unitW: 48,
   gapX: 5.5,
   rowH: 40,
@@ -79,93 +79,93 @@ interface BaseFingerAnchor {
 export const BASE_FINGER_ANCHORS: Record<FingerId, BaseFingerAnchor> = {
   L_PINKY: {
     side: 'left',
-    knuckleX: 142,
-    knuckleY: 238,
-    baseHalfW: 11.5,
-    pipHalfW: 9.8,
-    tipHalfW: 8.2,
-    bendBiasX: -4,
+    knuckleX: 138,
+    knuckleY: 214,
+    baseHalfW: 11.2,
+    pipHalfW: 9.6,
+    tipHalfW: 8.1,
+    bendBiasX: -4.5,
   },
   L_RING: {
     side: 'left',
-    knuckleX: 184,
-    knuckleY: 222,
-    baseHalfW: 12.4,
-    pipHalfW: 10.6,
-    tipHalfW: 8.8,
-    bendBiasX: -2,
+    knuckleX: 182,
+    knuckleY: 196,
+    baseHalfW: 12.2,
+    pipHalfW: 10.4,
+    tipHalfW: 8.6,
+    bendBiasX: -2.2,
   },
   L_MIDDLE: {
     side: 'left',
     knuckleX: 228,
-    knuckleY: 215,
-    baseHalfW: 13.0,
-    pipHalfW: 11.0,
-    tipHalfW: 9.2,
+    knuckleY: 189,
+    baseHalfW: 12.8,
+    pipHalfW: 10.9,
+    tipHalfW: 9.0,
     bendBiasX: 0,
   },
   L_INDEX: {
     side: 'left',
     knuckleX: 274,
-    knuckleY: 223,
-    baseHalfW: 13.2,
-    pipHalfW: 11.1,
-    tipHalfW: 9.2,
-    bendBiasX: 3,
+    knuckleY: 197,
+    baseHalfW: 13.0,
+    pipHalfW: 11.0,
+    tipHalfW: 9.1,
+    bendBiasX: 3.0,
   },
   L_THUMB: {
     side: 'left',
-    knuckleX: 306,
-    knuckleY: 288,
+    knuckleX: 308,
+    knuckleY: 262,
     baseHalfW: 17.5,
     pipHalfW: 14.5,
     tipHalfW: 11.6,
-    bendBiasX: 14,
+    bendBiasX: 15,
   },
   R_THUMB: {
     side: 'right',
     knuckleX: 540,
-    knuckleY: 288,
+    knuckleY: 262,
     baseHalfW: 17.5,
     pipHalfW: 14.5,
     tipHalfW: 11.6,
-    bendBiasX: -14,
+    bendBiasX: -15,
   },
   R_INDEX: {
     side: 'right',
     knuckleX: 568,
-    knuckleY: 223,
-    baseHalfW: 13.2,
-    pipHalfW: 11.1,
-    tipHalfW: 9.2,
-    bendBiasX: -3,
+    knuckleY: 197,
+    baseHalfW: 13.0,
+    pipHalfW: 11.0,
+    tipHalfW: 9.1,
+    bendBiasX: -3.0,
   },
   R_MIDDLE: {
     side: 'right',
     knuckleX: 614,
-    knuckleY: 215,
-    baseHalfW: 13.0,
-    pipHalfW: 11.0,
-    tipHalfW: 9.2,
+    knuckleY: 189,
+    baseHalfW: 12.8,
+    pipHalfW: 10.9,
+    tipHalfW: 9.0,
     bendBiasX: 0,
   },
   R_RING: {
     side: 'right',
-    knuckleX: 658,
-    knuckleY: 222,
-    baseHalfW: 12.4,
-    pipHalfW: 10.6,
-    tipHalfW: 8.8,
-    bendBiasX: 2,
+    knuckleX: 660,
+    knuckleY: 196,
+    baseHalfW: 12.2,
+    pipHalfW: 10.4,
+    tipHalfW: 8.6,
+    bendBiasX: 2.2,
   },
   R_PINKY: {
     side: 'right',
-    knuckleX: 698,
-    knuckleY: 238,
-    baseHalfW: 11.5,
-    pipHalfW: 9.8,
-    tipHalfW: 8.2,
-    bendBiasX: 4,
+    knuckleX: 702,
+    knuckleY: 214,
+    baseHalfW: 11.2,
+    pipHalfW: 9.6,
+    tipHalfW: 8.1,
+    bendBiasX: 4.5,
   },
 };
 
@@ -332,10 +332,16 @@ export function computeTargetHandPose2D(params: {
         (pressedKeyCode && byCode.get(pressedKeyCode)?.finger === id));
 
     const press = isPressed ? 1 : 0;
-    const pressOffsetY = press * 3.2;
+    const pressOffsetY = press * 3.5;
 
-    const midX = knuckleX * 0.44 + tipX * 0.56 + anchor.bendBiasX * 0.6;
-    const midY = knuckleY * 0.46 + tipY * 0.54 - (isActive ? 5 : 2) + pressOffsetY * 0.5;
+    // Anatomical finger arch & curl: shorter vertical span increases natural PIP joint arch
+    const spanY = Math.max(24, knuckleY - tipY);
+    const curlRatio = Math.max(0, Math.min(1, (92 - spanY) / 48));
+    const archLift = (isActive ? 6.5 : 3.0) + curlRatio * 4.5;
+    const lateralCurl = anchor.bendBiasX * (0.65 + curlRatio * 0.45);
+
+    const midX = knuckleX * 0.44 + tipX * 0.56 + lateralCurl;
+    const midY = knuckleY * 0.46 + tipY * 0.54 - archLift + pressOffsetY * 0.55;
 
     fingers[id] = {
       knuckleX,

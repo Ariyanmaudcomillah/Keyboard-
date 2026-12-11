@@ -124,7 +124,7 @@ export class SqliteRepository {
     this.db.run(
       `INSERT OR IGNORE INTO user_settings
         (user_id, theme, sound_enabled, animations_enabled, font_size_px, practice_difficulty, default_test_duration_sec, show_3d_hands_in_lessons, custom_layout_mappings_json)
-       VALUES (?, 'light', 1, 1, 22, 'beginner', 60, 1, '{}')`,
+       VALUES (?, 'dark', 1, 1, 22, 'beginner', 60, 1, '{}')`,
       [userId]
     );
   }
@@ -274,7 +274,7 @@ export class SqliteRepository {
     }
     return {
       userId,
-      theme: row?.theme === 'dark' ? 'dark' : 'light',
+      theme: row?.theme === 'light' ? 'light' : 'dark',
       soundEnabled: Number(row?.sound_enabled ?? 1) === 1,
       animationsEnabled: Number(row?.animations_enabled ?? 1) === 1,
       fontSizePx: Number(row?.font_size_px ?? 22),

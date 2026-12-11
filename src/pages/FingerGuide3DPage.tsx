@@ -3,6 +3,7 @@ import { Hand } from 'lucide-react';
 import { InteractiveHandKeyboard } from '../animations/Hand2DFallback';
 import { KEY_BY_CODE, PhysicalKeySpec } from '../keyboard-layouts/physicalKeys';
 import { FingerId, LayoutId, UserSettings } from '../shared/types';
+import { soundEngine } from '../utils/soundEngine';
 
 interface FingerGuide3DPageProps {
   settings: UserSettings;
@@ -57,6 +58,7 @@ export const FingerGuide3DPage: React.FC<FingerGuide3DPageProps> = ({
   const activeFinger: FingerId | null = spec?.finger ?? null;
 
   const triggerKeyStrike = (code: string) => {
+    soundEngine.playKeystroke(true);
     setSelectedCode(code);
     setPressedCode(code);
     window.setTimeout(() => setPressedCode(null), 220);

@@ -30,6 +30,8 @@ export interface TypingEngineState {
   correctCount: number;
   isPaused: boolean;
   isCompleted: boolean;
+  hasActiveError: boolean;
+  lastWrongChar: string | null;
   errorLog: TypingErrorEvent[];
 }
 
@@ -48,6 +50,12 @@ export interface TypingSnapshot {
   wordsTyped: number;
   isCompleted: boolean;
   isPaused: boolean;
+  hasActiveError: boolean;
+  lastWrongChar: string | null;
+}
+
+export interface ApplyTypedOptions {
+  blockOnError?: boolean;
 }
 
 export function createTypingEngine(targetText: string, locale = 'en'): TypingEngineState {
@@ -67,6 +75,8 @@ export function createTypingEngine(targetText: string, locale = 'en'): TypingEng
     correctCount: 0,
     isPaused: false,
     isCompleted: false,
+    hasActiveError: false,
+    lastWrongChar: null,
     errorLog: [],
   };
 }
@@ -154,12 +164,14 @@ function alignTypedToTargetGraphemes(
 export function applyTypedText(
   state: TypingEngineState,
   nextTypedText: string,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  options?: ApplyTypedOptions
 ): TypingEngineState {
   if (state.isPaused || state.isCompleted) {
     return state;
   }
 
+  const blockOnError = Boolean(options?.blockOnError);
   const normalizedNext = nextTypedText.normalize('NFC');
   const startedAtMs = state.startedAtMs === null && normalizedNext.length > 0 ? nowMs : state.startedAtMs;
 
@@ -177,19 +189,39 @@ export function applyTypedText(
   );
 
   // Detect newly added character errors
+  let hasActiveError = false;
+  let lastWrongChar: string | null = null;
+
   if (nextLen > prevLen) {
     totalKeystrokes += nextLen - prevLen;
     const activeIdx = Math.max(0, nextGraphemes.length - 1);
     const expected = state.targetGraphemes[activeIdx];
     const actual = nextGraphemes[activeIdx];
-    if (
+    const isMismatch =
       expected !== undefined &&
       actual !== undefined &&
       actual !== expected &&
-      !expected.startsWith(actual)
-    ) {
+      !expected.startsWith(actual);
+
+    if (isMismatch) {
       errorCount += 1;
       errorLog.push({ expected, actual });
+      hasActiveError = true;
+      lastWrongChar = actual;
+
+      if (blockOnError) {
+        // Strict typing-tutor behavior: keep cursor on the expected character,
+        // do NOT insert the wrong character, and mark the active key as red warning.
+        return {
+          ...state,
+          startedAtMs,
+          totalKeystrokes,
+          errorCount,
+          hasActiveError: true,
+          lastWrongChar: actual,
+          errorLog,
+        };
+      }
     }
   }
 
@@ -218,6 +250,8 @@ export function applyTypedText(
     errorCount,
     correctCount,
     isCompleted,
+    hasActiveError,
+    lastWrongChar,
     errorLog,
   };
 }
@@ -295,5 +329,7 @@ export function getTypingSnapshot(
     wordsTyped: countWords(state.typedText),
     isCompleted: state.isCompleted,
     isPaused: state.isPaused,
+    hasActiveError: state.hasActiveError,
+    lastWrongChar: state.lastWrongChar,
   };
 }

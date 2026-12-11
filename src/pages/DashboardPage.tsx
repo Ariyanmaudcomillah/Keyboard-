@@ -33,7 +33,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Welcome Hero Strip */}
-      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-wrap items-center justify-between gap-4">
+      <section className="rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#172133] p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1.5">
           <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             Welcome back, {user.username}
@@ -76,7 +76,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
       {/* Primary KPI Grid (All derived directly from SQLite) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#172133] p-4">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Current Speed
           </div>
@@ -88,7 +88,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#172133] p-4">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Accuracy
           </div>
@@ -100,7 +100,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#172133] p-4">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Completed Lessons
           </div>
@@ -115,7 +115,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#172133] p-4">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Total Words Typed
           </div>
@@ -127,7 +127,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#172133] p-4">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Total Practice Time
           </div>
@@ -142,7 +142,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
       {/* Weekly Progress Chart & Recent Test Results */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+        <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#172133] p-5">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
               <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -190,7 +190,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col">
+        <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#172133] p-5 flex flex-col">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
               <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">

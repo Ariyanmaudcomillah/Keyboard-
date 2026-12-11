@@ -61,3 +61,24 @@ test('typing engine handles Bangla multi-codepoint grapheme composing smoothly',
   assert.equal(doneSnap.evaluated[0].status, 'correct');
   assert.equal(doneSnap.evaluated[1].status, 'correct');
 });
+
+test('strict blockOnError mode keeps cursor on expected character and sets red warning until corrected', () => {
+  let engine = createTypingEngine('jf', 'en');
+  engine = applyTypedText(engine, 'k', 1000, { blockOnError: true });
+
+  // Wrong character does NOT enter typedText or advance cursor
+  assert.equal(engine.typedText, '');
+  assert.equal(engine.errorCount, 1);
+  assert.equal(engine.hasActiveError, true);
+  assert.equal(engine.lastWrongChar, 'k');
+
+  const errSnap = getTypingSnapshot(engine, 1200);
+  assert.equal(errSnap.nextExpectedGrapheme, 'j');
+  assert.equal(errSnap.hasActiveError, true);
+
+  // Pressing the correct key 'j' clears the red warning and advances
+  engine = applyTypedText(engine, 'j', 1500, { blockOnError: true });
+  assert.equal(engine.typedText, 'j');
+  assert.equal(engine.hasActiveError, false);
+  assert.equal(getTypingSnapshot(engine, 1600).nextExpectedGrapheme, 'f');
+});

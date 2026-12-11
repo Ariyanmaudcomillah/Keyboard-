@@ -127,16 +127,29 @@ export default function App() {
     soundEngine.setEnabled(settings.soundEnabled);
   }, [settings]);
 
-  // Global keyboard shortcuts (Alt+1..9)
+  // Global keyboard shortcuts (Alt+1..9) + tactile UI button click sounds
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && SHORTCUT_MAP[e.key]) {
         e.preventDefault();
+        soundEngine.playUiClick();
         setSection(SHORTCUT_MAP[e.key]);
       }
     };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const interactive = target?.closest('button, [role="button"], select, a') as HTMLElement | null;
+      if (!interactive) return;
+      if (interactive.dataset.noUiSound === 'true') return;
+      if ((interactive as HTMLButtonElement).disabled) return;
+      soundEngine.playUiClick();
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+    };
   }, []);
 
   const activeUser = users.find((u) => u.id === activeUserId) ?? users[0];
@@ -293,11 +306,18 @@ export default function App() {
       onNavigate={setSection}
       activeUser={activeUser}
       theme={settings.theme}
-      onToggleTheme={() =>
-        void handleUpdateSettings({
-          theme: settings.theme === 'dark' ? 'light' : 'dark',
-        })
-      }
+      soundEnabled={settings.soundEnabled}
+      onToggleTheme={() => {
+        const nextTheme = settings.theme === 'dark' ? 'light' : 'dark';
+        soundEngine.playToggle(nextTheme === 'dark');
+        void handleUpdateSettings({ theme: nextTheme });
+      }}
+      onToggleSound={() => {
+        const nextSound = !settings.soundEnabled;
+        soundEngine.setEnabled(nextSound);
+        if (nextSound) soundEngine.playToggle(true);
+        void handleUpdateSettings({ soundEnabled: nextSound });
+      }}
       onChangeLanguage={(lang) => void handleChangeLanguage(lang)}
       onChangeLayout={(layout) => void handleChangeLayout(layout)}
     >
