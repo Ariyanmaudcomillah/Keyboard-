@@ -160,14 +160,39 @@ jobs:
           make_latest: true
           body: |
             ## Direct Windows 64-bit Setup Installer (Verified on Windows)
-            Download **`${{ steps.verify.outputs.filename }}`** (${{ steps.verify.outputs.size_mb }} MB / ${{ steps.verify.outputs.size_bytes }} bytes) and run it on Windows 10 / 11 (64-bit).
+            Download **`${{ steps.verify.outputs.filename }}`** (**${{ steps.verify.outputs.size_mb }} MB** / `${{ steps.verify.outputs.size_bytes }} bytes`) and run it on Windows 10 / 11 (64-bit).
 
             - **SHA256:** `${{ steps.verify.outputs.sha256 }}`
-            - Verified with silent install check on `windows-latest` before publishing.
+            - Verified with full CRC check, silent install, shortcut validation, and real app startup on `windows-latest`.
+
+            ### Clean Download Tip (if browser/IDM corrupts the download)
+            If you see **NSIS Error: Installer integrity check has failed**, do not use IDM or a browser download manager. Run this single command in Windows **Command Prompt** (`cmd`) to download cleanly directly into your Downloads folder:
+            ```cmd
+            curl.exe -L -o "%USERPROFILE%\Downloads\${{ steps.verify.outputs.filename }}" "https://github.com/${{ github.repository }}/releases/download/${{ steps.pkg.outputs.tag }}/${{ steps.verify.outputs.filename }}"
+            ```
           generate_release_notes: true
           draft: false
           prerelease: false
           files: release/${{ steps.verify.outputs.filename }}
+
+      - name: Verify Uploaded Release Asset Size
+        if: steps.gh_release.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.pkg.outputs.tag }}"
+          $expectedFile = "${{ steps.verify.outputs.filename }}"
+          $expectedBytes = [int64]"${{ steps.verify.outputs.size_bytes }}"
+          $assetsJson = gh release view $tag --json assets | ConvertFrom-Json
+          $asset = $assetsJson.assets | Where-Object { $_.name -eq $expectedFile } | Select-Object -First 1
+          if (-not $asset) {
+            throw "Uploaded release asset $expectedFile not found in release $tag"
+          }
+          if ($asset.size -ne $expectedBytes) {
+            throw "Uploaded release asset size mismatch: expected $expectedBytes bytes, got $($asset.size) bytes"
+          }
+          Write-Host "GitHub Release asset verified: $expectedFile ($($asset.size) bytes)"
 
       - name: Upload Uncompressed Fallback Artifact (only if Release publish lacked permission)
         if: steps.gh_release.outcome != 'success'
@@ -198,7 +223,12 @@ jobs:
               "- **Release Page:** [Open Release $tag]($releasePage)",
               "- **SHA256:** ``$sha``",
               "",
-              "Click the ``.exe`` link above directly in your browser. No WinRAR or ZIP extraction is required."
+              "Click the ``.exe`` link above directly in your browser (without IDM/download accelerators). No WinRAR or ZIP extraction is required.",
+              "",
+              "If your browser corrupts the download, run this in Windows Command Prompt (``cmd``):",
+              "````cmd",
+              "curl.exe -L -o `"%USERPROFILE%\Downloads\$file`" `"$directUrl`"",
+              "````"
             )
             $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
           } else {
